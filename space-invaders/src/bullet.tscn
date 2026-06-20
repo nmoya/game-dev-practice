@@ -1,12 +1,15 @@
 [gd_scene format=3 uid="uid://ptbikc8iedhm"]
 
+[ext_resource type="Script" uid="uid://cm4aa73qdokoh" path="res://src/bullet.gd" id="1_l4h0r"]
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gb66q"]
 size = Vector2(10, 10)
 
 [sub_resource type="BoxMesh" id="BoxMesh_pukuy"]
 size = Vector3(10, 10, 1)
 
-[node name="Bullet" type="CharacterBody2D" unique_id=1940272365]
+[node name="Bullet" type="Area2D" unique_id=447515095]
+script = ExtResource("1_l4h0r")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1413367009]
 shape = SubResource("RectangleShape2D_gb66q")
