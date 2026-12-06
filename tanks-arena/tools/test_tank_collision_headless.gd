@@ -20,7 +20,6 @@ func _run() -> void:
 	root.add_child(main)
 	var player := main.get_node("Tank") as Tank
 	var opponent := main.get_node("OpponentTank") as PhysicsBody3D
-	main.get_node("Arena").queue_free()
 	player.global_transform = Transform3D(Basis(), Vector3(0, 0, 6))
 	opponent.global_transform = Transform3D(Basis(), Vector3(0, 0, -6))
 	await physics_frame

@@ -77,6 +77,10 @@ func _physics_process(_delta: float) -> bool:
 			tank = main.get_node("Tank") as Tank
 			projectiles = main.get_node("Projectiles")
 			explosions = main.get_node("Explosions")
+			# Keep the wall shot clear and place the player at the known
+			# position used by the later incoming-shot fixture.
+			main.get_node("OpponentTank").position.x = 8.0
+			tank.position.z = -16.0
 			check(tank != null and explosions != null, "main scene exposes Tank, Projectiles and Explosions nodes")
 			var hit_sig := {}
 			for s in tank.get_signal_list():
@@ -99,7 +103,7 @@ func _physics_process(_delta: float) -> bool:
 				check(shot != null, "the spawned child is a Projectile")
 				if shot != null:
 					shot.impacted.connect(_on_impact.bind("wall"))
-		100:
+		130:
 			# Phase A: the first shell must have hit the far wall by now and
 			# main.gd must have spawned the explosion at the impact point.
 			var wall := _impacts_with_tag("wall")
@@ -120,14 +124,14 @@ func _physics_process(_delta: float) -> bool:
 							"the OmniLight3D flash was on at spawn (peak energy %.2f, fades over stats.light_fade_time)" % wall_flash_energy)
 			check(hits.is_empty(), "a wall impact does not emit tank hit()")
 			_phase_b()
-		67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99:
+		110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129:
 			# Record the wall explosion's flash energy right at spawn (the
 			# tween fades it to 0 over stats.light_fade_time).
 			if wall_flash_energy < 0.0 and explosions.get_child_count() == 1:
 				var ex := explosions.get_child(0) as Explosion
 				if ex != null and ex.flash != null:
 					wall_flash_energy = ex.flash.light_energy
-		106:
+		136:
 			# Phase B: the directly driven explosion is placed and configured.
 			check(direct_explosion != null and is_instance_valid(direct_explosion),
 				"the direct explosion is alive right after spawn")
@@ -136,7 +140,7 @@ func _physics_process(_delta: float) -> bool:
 					"setup() placed the explosion at the given position: %s" % str(direct_explosion.global_position))
 				_check_burst_config(direct_explosion, Vector3.UP)
 			_phase_c()
-		140:
+		170:
 			# Phase C: the shell sent at the player tank must have impacted it.
 			var tank_hit := _impacts_with_tag("tankhit")
 			check(tank_hit.size() == 1, "the shell fired at the player tank impacted exactly once (%d)" % tank_hit.size())

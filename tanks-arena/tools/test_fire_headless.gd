@@ -80,6 +80,7 @@ func _physics_process(_delta: float) -> bool:
 			# Keep the wall test's firing lane clear now that shells can hit
 			# the opponent at muzzle height; phase B restores its spawn.
 			main.get_node("OpponentTank").position.x = 8.0
+			main.get_node("OpponentTank").position.z = 16.0
 			check(tank != null and tank.stats != null, "player tank has TankStats wired via 'stats'")
 			check(tank.stats != null and tank.stats.reload_time > 0.0, "stats.reload_time > 0 (reload cooldown from data)")
 			check(tank.projectile_scene != null, "tank.projectile_scene wired (res://src/projectile.tscn)")
@@ -143,8 +144,8 @@ func _physics_process(_delta: float) -> bool:
 			for c in projectiles.get_children():
 				if c != shot and c is Projectile:
 					(c as Projectile).impacted.connect(_on_impact.bind("wall2"))
-		90:
-			# The first shell (~32 m at 30 m/s ~ 1.1 s) must have hit the far wall.
+		150:
+			# The enlarged arena puts the far wall about 68 m from the muzzle.
 			var wall_impacts := _impacts_with_tag("wall")
 			check(wall_impacts.size() >= 1, "the shell impacted the far wall and emitted impacted() (%d wall impacts)" % wall_impacts.size())
 			for e in wall_impacts:
@@ -157,7 +158,7 @@ func _physics_process(_delta: float) -> bool:
 			check(shot == null or not is_instance_valid(shot), "the impacted projectile freed itself")
 			main.get_node("OpponentTank").position.x = 0.0
 			_phase_b()
-		130:
+		200:
 			var ground := _impacts_with_tag("ground")
 			check(ground.size() == 1, "shell dropped on the ground emitted impacted() exactly once (%d)" % ground.size())
 			if ground.size() == 1:
