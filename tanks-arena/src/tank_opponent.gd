@@ -34,8 +34,6 @@ func _physics_process(delta: float) -> void:
 	var yaw_error := wrapf(desired_yaw - turret.global_rotation.y, -PI, PI)
 	var decision := ai.decide(offset, yaw_error, clear, _cooldown_left <= 0, tuning, delta)
 	turret.rotate_y(clampf(yaw_error, -tuning.turret_turn_speed * delta, tuning.turret_turn_speed * delta))
-	var world_move: Vector3 = decision.move
-	var local_move := global_basis.inverse() * world_move
-	_drive(local_move, delta)
+	_drive(decision.move.normalized(), delta)
 	if decision.fire:
 		_fire()

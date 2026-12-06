@@ -12,8 +12,10 @@ on (see AGENTS.md):
   move_right input actions under [input], bound to the W / S / A / D keys.
 - src/tank.gd (class_name Tank, extends CharacterBody3D) reads input only via
   Input.is_action_pressed("move_*") — never raw keycodes — moves the hull with
-  move_and_slide(), and yaws the turret head on InputEventMouseMotion. All
-  tuning comes from the wired TankStats resource.
+  move_and_slide(), and yaws the turret head on InputEventMouseMotion. Movement
+  is view-relative: the direction comes from the turret's yaw (the same node
+  the camera rides on), not the hull's fixed world basis. All tuning comes
+  from the wired TankStats resource.
 - src/tank_stats.gd (class_name TankStats, extends Resource) holds the tuning
   exports; data/tank_stats.tres serializes them and references the script by
   res:// path only.
@@ -21,7 +23,8 @@ on (see AGENTS.md):
   root by hand with res:// paths only, and instances the tank.glb model so the
   "Turret" object stays addressable under the model instance.
 
-Behavioral checks (input simulation, wall collision, turret yaw) live in
+Behavioral checks (input simulation, wall collision, turret yaw, and
+view-relative movement after yawing the turret) live in
 tools/test_tank_controls_headless.gd, run with:
 
     godot --headless --path . -s res://tools/test_tank_controls_headless.gd
@@ -123,7 +126,33 @@ def test_tank_script_moves_hull_and_rotates_turret() -> None:
     # No hardcoded tuning numbers: the only numeric literals allowed are the
     # unit vector components of the input direction.
     literals = re.findall(r"(?<![\w.])\d+\.\d+(?![\d])", src)
-    assert set(literals) <= {"1.0"}, f"tank.gd hardcodes tuning floats: {sorted(set(literals))}"
+    assert set(literals) <= {"0.0", "1.0"}, f"tank.gd hardcodes tuning floats: {sorted(set(literals))}"
+
+
+def test_movement_basis_follows_the_camera_turret_not_the_hull() -> None:
+    """WASD must be view-relative: the camera rides on the turret (task #10),
+    so movement is derived from the turret's yaw, never from the hull's fixed
+    world basis (whose forward never changes — only the turret rotates)."""
+    src = TANK_GD.read_text()
+    # The old bug: moving along the hull's own basis.
+    assert not re.search(r"\bbasis \* move\.normalized\(\)", src), (
+        "tank.gd must not move along the hull basis (basis * move.normalized()): "
+        "the hull never rotates, so W would be a fixed world direction"
+    )
+    assert "turret.global_basis" in src, "movement must derive from the turret's global basis (the camera/turret yaw)"
+    # The movement basis is flattened onto XZ (yaw only) and used for velocity.
+    assert re.search(r"move_basis \* move\.normalized\(\)", src), (
+        "tank.gd must move along the turret-derived movement basis"
+    )
+    flattened = re.search(r"func _movement_basis\(\) -> Basis:\n((?:\t.*\n?)+)", src)
+    assert flattened is not None, "tank.gd must expose a _movement_basis() helper for the turret-derived basis"
+    body = flattened.group(1)
+    assert re.search(r"forward\.y = 0\.0", body), "the movement basis must be flattened onto the XZ plane (yaw only)"
+    assert "global_basis" in body, "the movement basis must fall back to the hull only when no turret is wired"
+    # The hull itself must still only translate: nothing rotates the tank root.
+    for pattern in (r"^rotate_y\(", r"^global_rotation", r"^rotation\b", r"^basis\s*="):
+        assert not re.search(pattern, src, re.MULTILINE), f"tank.gd must not rotate/steer the hull ({pattern!r})"
+
 
 
 def test_tank_stats_resource_class_and_tres() -> None:

@@ -6,10 +6,13 @@ extends CharacterBody3D
 ## hull with CharacterBody3D physics (move_and_slide), so the tank collides
 ## with walls. Mouse motion rotates the turret head — the model's "Turret"
 ## node — around its local Y axis; the turret's forward direction (-Z) is the
-## aiming direction. Pressing the fire action (left mouse button, declared in
-## project.godot) launches a projectile from the barrel-tip muzzle marker
-## along that aim direction; the tank emits fired(projectile) and main.gd adds
-## the shell to the scene's dedicated Projectiles node.
+## aiming direction and the camera's view direction (the camera rides on the
+## turret). Movement is view-relative: forward/back/strafe are derived from the
+## turret's yaw, so W always drives where the camera looks. Pressing the fire
+## action (left mouse button, declared in project.godot) launches a projectile
+## from the barrel-tip muzzle marker along that aim direction; the tank emits
+## fired(projectile) and main.gd adds the shell to the scene's dedicated
+## Projectiles node.
 ##
 ## All tuning values come from the wired TankStats resource, never constants.
 
@@ -78,22 +81,38 @@ func _physics_process(delta: float) -> void:
 		move.x -= 1.0
 	if Input.is_action_pressed("move_right"):
 		move.x += 1.0
-	_drive(move, delta)
+	# The camera rides on the turret; convert player input to world space.
+	var move_basis := _movement_basis()
+	var direction := move_basis * move.normalized()
+	_drive(direction, delta)
 	# Fire mechanic: the fire action launches a shell from the muzzle along the
 	# turret's aim direction, rate-limited by the reload cooldown.
 	if Input.is_action_just_pressed("fire") and _cooldown_left <= 0:
 		_fire()
 
 
-func _drive(move: Vector3, delta: float) -> void:
-	# Hull-relative movement: the hull's local -Z is its forward direction.
-	var direction := basis * move.normalized()
+func _drive(direction: Vector3, delta: float) -> void:
+	# Both player and opponent provide a world-space movement direction.
 	velocity.x = direction.x * stats.move_speed
 	velocity.z = direction.z * stats.move_speed
 	velocity.y -= ProjectSettings.get_setting("physics/3d/default_gravity") * delta
 	move_and_slide()
 	if _cooldown_left > 0:
 		_cooldown_left -= delta
+
+
+## Yaw-only movement basis: the turret's global X/Z axes flattened onto the XZ
+## plane, so the basis' -Z is the view/aim direction and W drives that way.
+## Falls back to the hull basis when no turret is wired.
+func _movement_basis() -> Basis:
+	var source := turret.global_basis if turret != null else global_basis
+	var forward := -source.z
+	forward.y = 0.0
+	if forward.is_zero_approx():
+		return Basis.IDENTITY
+	forward = forward.normalized()
+	var right := forward.cross(Vector3.UP).normalized()
+	return Basis(right, Vector3.UP, -forward)
 
 
 ## Aiming direction: where the turret head currently points (its -Z).
