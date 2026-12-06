@@ -102,6 +102,7 @@ func _run_checks(m: Node3D) -> void:
 	check(markers.size() == 2, "two Marker3D spawn children created in code (got %d)" % markers.size())
 
 	# --- ground -------------------------------------------------------------
+	check(m.get_node_or_null("Ground") == null, "main scene has no duplicate legacy ground")
 	var ground := arena.get_node_or_null("Ground") as StaticBody3D
 	check(ground != null, "arena builds a Ground StaticBody3D")
 	if ground != null:

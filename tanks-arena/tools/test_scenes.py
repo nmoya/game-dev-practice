@@ -203,36 +203,18 @@ def test_main_scene_keeps_environment_sun_and_no_static_camera() -> None:
     assert not all_cameras, f"main.tscn must not declare any Camera3D (it lives in tank.tscn), got {all_cameras}"
 
 
-def test_main_scene_has_a_static_ground_under_the_tank() -> None:
+def test_main_scene_uses_generated_ground() -> None:
     text = MAIN_TSCN.read_text()
     root_nodes = [n for n in nodes(text) if n["parent"] == "."]
-    ground = next((n for n in root_nodes if n["name"] == "Ground"), None)
-    assert ground is not None, "main.tscn must add a Ground node at the root"
-    assert ground["type"] in ("StaticBody3D", "MeshInstance3D"), f"Ground should be a static/mesh node, got {ground['type']!r}"
-    # The ground must have something visible to rest on: a mesh, either on the
-    # ground node itself or on a descendant.
-    ground_children = [n for n in nodes(text) if n["parent"] == "Ground"]
-    mesh_nodes = [n for n in ground_children if n["type"] == "MeshInstance3D"]
-    if ground["type"] == "MeshInstance3D":
-        mesh_nodes.append(ground)
-    assert mesh_nodes, "Ground has no MeshInstance3D child with a visible mesh"
-    # A static ground should also be collidable so tanks can rest on it.
-    if ground["type"] == "StaticBody3D":
-        assert any(n["type"] == "CollisionShape3D" for n in ground_children), "static Ground needs a CollisionShape3D"
-
-
-def test_ground_mesh_is_large_enough_to_see() -> None:
-    text = MAIN_TSCN.read_text()
-    sizes = []
-    # Parse sub-resource bodies for PlaneMesh sizes.
-    for kind, attrs, body in sections(text):
-        if kind == "sub_resource" and attr(attrs, "type") == "PlaneMesh":
-            size = re.search(r"size\s*=\s*Vector2\(([^)]*)\)", body)
-            assert size is not None, "PlaneMesh sub_resource without a size"
-            w, d = (float(v) for v in size.group(1).split(","))
-            sizes.append((w, d))
-    assert sizes, "main.tscn has no PlaneMesh ground"
-    assert all(w >= 20 and d >= 20 for w, d in sizes), f"ground plane too small to be visible: {sizes}"
+    assert not any(n["name"] == "Ground" for n in root_nodes), "ground must not be duplicated in main.tscn"
+    arena_id = ext_id_by_path(text, "res://src/arena.gd")
+    stats_id = ext_id_by_path(text, "res://data/arena_stats.tres")
+    assert arena_id is not None and stats_id is not None, "main scene must reference the arena generator and its data"
+    arena_body = next((body for kind, attrs, body in sections(text)
+                       if kind == "node" and attr(attrs, "name") == "Arena"
+                       and attr(attrs, "parent") == "."), "")
+    assert f'script = ExtResource("{arena_id}")' in arena_body
+    assert f'stats = ExtResource("{stats_id}")' in arena_body
 
 
 def test_scenes_use_res_paths_only() -> None:

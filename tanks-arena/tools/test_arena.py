@@ -241,6 +241,22 @@ def test_arena_stats_tres_spawn_points() -> None:
     assert sum(a * b for a, b in zip(f1, [-v for v in d01])) > 0, f"spawn 1 forward {f1} must point toward spawn 0 at {origins[0]}"
 
 
+def test_expanded_arena_layout() -> None:
+    tres = ARENA_STATS_TRES.read_text()
+    body = resource_body(tres)
+    width, depth = float_prop(body, "width"), float_prop(body, "depth")
+    assert (width, depth) == (80.0, 80.0), "the expanded arena must be 80 x 80 m"
+    origins = [spawn[1] for spawn in parse_spawn_points(tres)]
+    assert origins == [(0.0, 0.0, -0.4 * depth), (0.0, 0.0, 0.4 * depth)]
+    positions = {o["position"] for o in parse_obstructions(tres)}
+    assert positions == {
+        (-0.15 * width, 0.0, -0.075 * depth), (-0.15 * width, 0.0, 0.075 * depth),
+        (0.15 * width, 0.0, -0.075 * depth), (0.15 * width, 0.0, 0.075 * depth),
+        (-0.3 * width, 0.0, 0.0), (0.3 * width, 0.0, 0.0),
+    }, "cover must retain its scaled layout"
+    assert len(parse_obstructions(tres)) == 6, "the layout must have exactly six cover walls"
+
+
 def test_arena_stats_tres_obstructions() -> None:
     tres = ARENA_STATS_TRES.read_text()
     body = resource_body(tres)

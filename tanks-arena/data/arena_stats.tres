@@ -6,40 +6,40 @@
 
 [sub_resource type="Resource" id="WallPlacement_1"]
 script = ExtResource("2_placement")
-position = Vector3(-6, 0, -3)
+position = Vector3(-12, 0, -6)
 rotation_y = 1.5707963267948966
 
 [sub_resource type="Resource" id="WallPlacement_2"]
 script = ExtResource("2_placement")
-position = Vector3(-6, 0, 3)
+position = Vector3(-12, 0, 6)
 rotation_y = 1.5707963267948966
 
 [sub_resource type="Resource" id="WallPlacement_3"]
 script = ExtResource("2_placement")
-position = Vector3(6, 0, -3)
+position = Vector3(12, 0, -6)
 rotation_y = 1.5707963267948966
 
 [sub_resource type="Resource" id="WallPlacement_4"]
 script = ExtResource("2_placement")
-position = Vector3(6, 0, 3)
+position = Vector3(12, 0, 6)
 rotation_y = 1.5707963267948966
 
 [sub_resource type="Resource" id="WallPlacement_5"]
 script = ExtResource("2_placement")
-position = Vector3(-12, 0, 0)
+position = Vector3(-24, 0, 0)
 rotation_y = 0.0
 
 [sub_resource type="Resource" id="WallPlacement_6"]
 script = ExtResource("2_placement")
-position = Vector3(12, 0, 0)
+position = Vector3(24, 0, 0)
 rotation_y = 0.0
 
 [resource]
 script = ExtResource("1_stats")
 wall_scene = ExtResource("3_wall")
-width = 40.0
-depth = 40.0
+width = 80.0
+depth = 80.0
 obstructions = Array[ExtResource("2_placement")]([SubResource("WallPlacement_1"), SubResource("WallPlacement_2"), SubResource("WallPlacement_3"), SubResource("WallPlacement_4"), SubResource("WallPlacement_5"), SubResource("WallPlacement_6")])
-spawn_points = Array[Transform3D]([Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -16), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 16)])
+spawn_points = Array[Transform3D]([Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -32), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 32)])
 ground_thickness = 0.2
 ground_color = Color(0.3, 0.31, 0.27, 1)

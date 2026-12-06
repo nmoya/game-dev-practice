@@ -13,7 +13,7 @@ relies on (see AGENTS.md):
 - src/projectile_stats.gd (class_name ProjectileStats, extends Resource)
   exports the flight tuning (speed, max_range); data/projectile_stats.tres
   serializes it with res:// paths only, and the numbers make the shell
-  dodgeable: across the ~40 m arena the flight takes >= 1 s, and max_range
+  dodgeable: across the arena the flight takes >= 1 s, and max_range
   covers the arena.
 - src/projectile.gd (class_name Projectile, extends CharacterBody3D) moves at
   the constant data-driven speed via move_and_slide(), tracks travel distance
@@ -40,6 +40,7 @@ with:
 
 from __future__ import annotations
 
+import math
 import re
 import sys
 from pathlib import Path
@@ -132,10 +133,13 @@ def test_projectile_stats_resource_class_and_tres() -> None:
     # second or more, and max_range must cover the arena.
     arena = ARENA_STATS_TRES.read_text()
     width = re.search(r"^width = ([\d.]+)$", tres_resource_body(arena), re.MULTILINE)
-    arena_width = float(width.group(1)) if width else 40.0
+    depth = re.search(r"^depth = ([\d.]+)$", tres_resource_body(arena), re.MULTILINE)
+    assert width is not None and depth is not None, "arena must specify width and depth"
+    arena_width = float(width.group(1))
+    diagonal = math.hypot(arena_width, float(depth.group(1)))
     flight_time = arena_width / float(speed.group(1))
     assert flight_time >= 1.0, f"a shell crosses the {arena_width} m arena in {flight_time:.2f} s (< 1 s, not dodgeable)"
-    assert float(max_range.group(1)) >= arena_width, "max_range must cover the arena"
+    assert float(max_range.group(1)) >= diagonal, f"max_range must cover the arena diagonal ({diagonal:.2f} m)"
 
 
 def test_projectile_script_contract() -> None:
