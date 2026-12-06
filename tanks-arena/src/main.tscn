@@ -43,6 +43,8 @@ stats = ExtResource("4_arena_stats")
 
 [node name="OpponentTank" parent="." instance=ExtResource("5_opponent")]
 
+[node name="Projectiles" type="Node3D" parent="."]
+
 [node name="Ground" type="StaticBody3D" parent="."]
 
 [node name="Mesh" type="MeshInstance3D" parent="Ground"]

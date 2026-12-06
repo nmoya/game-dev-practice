@@ -6,9 +6,14 @@ extends CharacterBody3D
 ## hull with CharacterBody3D physics (move_and_slide), so the tank collides
 ## with walls. Mouse motion rotates the turret head — the model's "Turret"
 ## node — around its local Y axis; the turret's forward direction (-Z) is the
-## aiming direction.
+## aiming direction. Pressing the fire action (left mouse button, declared in
+## project.godot) launches a projectile from the barrel-tip muzzle marker
+## along that aim direction; the tank emits fired(projectile) and main.gd adds
+## the shell to the scene's dedicated Projectiles node.
 ##
 ## All tuning values come from the wired TankStats resource, never constants.
+
+signal fired(projectile: Projectile)
 
 @export var stats: TankStats
 
@@ -16,7 +21,18 @@ extends CharacterBody3D
 ## local -Z is the aim direction.
 @export var turret_path: NodePath
 
+## Scene spawned at the muzzle when the fire action is pressed.
+@export var projectile_scene: PackedScene
+
+## Path to the muzzle marker at the end of the model's Barrel node; shells
+## spawn at its global position.
+@export var muzzle_path: NodePath
+
 var turret: Node3D
+var muzzle: Node3D
+
+## Seconds until the next shot is allowed (reload cooldown from TankStats).
+var _cooldown_left: float
 
 
 func _ready() -> void:
@@ -26,6 +42,10 @@ func _ready() -> void:
 		turret = get_node_or_null(turret_path)
 	if turret == null:
 		push_error("Tank: no turret head found at turret_path '%s'." % str(turret_path))
+	if not muzzle_path.is_empty():
+		muzzle = get_node_or_null(muzzle_path)
+	if muzzle == null:
+		push_error("Tank: no muzzle marker found at muzzle_path '%s'." % str(muzzle_path))
 	# Local prototype: capture the mouse so relative motion keeps streaming in.
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -55,6 +75,12 @@ func _physics_process(delta: float) -> void:
 	velocity.z = direction.z * stats.move_speed
 	velocity.y -= ProjectSettings.get_setting("physics/3d/default_gravity") * delta
 	move_and_slide()
+	# Fire mechanic: the fire action launches a shell from the muzzle along the
+	# turret's aim direction, rate-limited by the reload cooldown.
+	if _cooldown_left > 0:
+		_cooldown_left -= delta
+	if Input.is_action_just_pressed("fire") and _cooldown_left <= 0:
+		_fire()
 
 
 ## Aiming direction: where the turret head currently points (its -Z).
@@ -62,3 +88,20 @@ func get_aim_direction() -> Vector3:
 	if turret != null:
 		return -turret.global_basis.z
 	return -global_basis.z
+
+
+## Spawns a projectile at the muzzle marker, aimed along the turret's current
+## aim direction, and emits fired(projectile) so the scene (main.gd) can add
+## the shell under its dedicated Projectiles node — the tank never reaches
+## into siblings.
+func _fire() -> void:
+	if stats == null or projectile_scene == null or muzzle == null:
+		push_error("Tank: cannot fire (stats / projectile_scene / muzzle not wired).")
+		return
+	var projectile := projectile_scene.instantiate() as Projectile
+	if projectile == null:
+		push_error("Tank: projectile_scene is not a Projectile scene.")
+		return
+	projectile.launch(get_aim_direction(), muzzle.global_transform)
+	_cooldown_left = stats.reload_time
+	fired.emit(projectile)

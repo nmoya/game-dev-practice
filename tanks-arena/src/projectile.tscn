@@ -1,0 +1,17 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/projectile.gd" id="1_projectile"]
+[ext_resource type="PackedScene" path="res://assets/models/projectile.glb" id="2_model"]
+[ext_resource type="Resource" path="res://data/projectile_stats.tres" id="3_stats"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_shell"]
+radius = 0.1
+
+[node name="Projectile" type="CharacterBody3D"]
+script = ExtResource("1_projectile")
+stats = ExtResource("3_stats")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("SphereShape3D_shell")

@@ -11,3 +11,7 @@ extends Resource
 
 ## Turret head rotation speed in radians per pixel of mouse motion.
 @export var turret_turn_speed: float = 0.005
+
+## Reload cooldown in seconds: the minimum time between two shots of the
+## fire action.
+@export var reload_time: float = 0.8
