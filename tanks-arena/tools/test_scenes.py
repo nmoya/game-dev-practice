@@ -15,8 +15,11 @@ game relies on (see AGENTS.md):
   "Turret" object stays an addressable descendant (Model/Turret) of the Tank
   root for the tank script to rotate from GDScript.
 - src/main.tscn (the configured entry scene) instances src/tank.tscn at a
-  visible position and keeps the WorldEnvironment / Sun / Camera3D nodes,
-  plus a minimal static ground under the tank.
+  visible position and keeps the WorldEnvironment / Sun nodes, plus a
+  minimal static ground under the tank. The active camera is NOT a static
+  root node anymore: since task #10 it is a Camera3D mounted on the player
+  tank's turret (see src/tank.tscn and tools/test_camera.py), so main.tscn
+  must not declare a Camera3D of its own.
 - All scene files reference resources by res:// path only (never uid://) and
   keep load_steps consistent with their resource counts.
 """
@@ -186,12 +189,18 @@ def test_tank_is_at_a_visible_position() -> None:
     assert -1 <= py <= 3, f"tank y={py} must sit on/above the ground plane at y=0"
 
 
-def test_main_scene_keeps_environment_sun_and_camera() -> None:
+def test_main_scene_keeps_environment_sun_and_no_static_camera() -> None:
     text = MAIN_TSCN.read_text()
     by_name = {n["name"]: n for n in nodes(text) if n["parent"] == "."}
     assert by_name.get("WorldEnvironment", {}).get("type") == "WorldEnvironment", "WorldEnvironment missing"
     assert by_name.get("Sun", {}).get("type") == "DirectionalLight3D", "Sun directional light missing"
-    assert by_name.get("Camera3D", {}).get("type") == "Camera3D", "Camera3D missing"
+    # Task #10: the static root camera was replaced by a third-person camera
+    # mounted on the player tank's turret (src/tank.tscn), so main.tscn must
+    # not declare a Camera3D of its own — exactly one active camera exists.
+    root_cameras = [n for n in nodes(text) if n["parent"] == "." and n["type"] == "Camera3D"]
+    assert not root_cameras, f"main.tscn must not keep a static root Camera3D, got {root_cameras}"
+    all_cameras = [n for n in nodes(text) if n["type"] == "Camera3D"]
+    assert not all_cameras, f"main.tscn must not declare any Camera3D (it lives in tank.tscn), got {all_cameras}"
 
 
 def test_main_scene_has_a_static_ground_under_the_tank() -> None:
