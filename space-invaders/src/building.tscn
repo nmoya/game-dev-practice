@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c385e4v8wknr1"]
+
+[ext_resource type="Script" uid="uid://cem7uyb1dw3vs" path="res://src/building.gd" id="1_137d8"]
+
+[node name="Building" type="StaticBody2D" unique_id=1335466287]
+script = ExtResource("1_137d8")

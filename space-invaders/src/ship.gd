@@ -1,6 +1,6 @@
 extends CharacterBody2D
 
-const SPEED = 1000
+const SPEED = 500
 const shots_per_second = 3
 var fire_cooldown = 0
 signal fired(position: Vector2)

@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://dme73qfl1cei5"]
+
+[ext_resource type="Script" uid="uid://dwvulftw533kt" path="res://src/invader.gd" id="1_7lh71"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_pukuy"]
+size = Vector2(60, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gt4il"]
+size = Vector2(60, 40)
+
+[node name="Invader" type="CharacterBody2D" unique_id=253044139]
+script = ExtResource("1_7lh71")
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=1697872786]
+mesh = SubResource("QuadMesh_pukuy")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=605951650]
+shape = SubResource("RectangleShape2D_gt4il")

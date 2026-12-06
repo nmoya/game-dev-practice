@@ -28,5 +28,9 @@ shape = SubResource("RectangleShape2D_c2htt")
 
 [node name="Projectiles" type="Node2D" parent="." unique_id=1102342424]
 
+[node name="Buildings" type="Node2D" parent="." unique_id=1973157525]
+
+[node name="Invaders" type="Node2D" parent="." unique_id=1938020393]
+
 [connection signal="on_resize" from="." to="Ship" method="_space_invaders_on_resize"]
 [connection signal="fired" from="Ship" to="." method="_on_ship_fired"]
