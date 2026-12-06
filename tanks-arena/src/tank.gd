@@ -15,6 +15,12 @@ extends CharacterBody3D
 
 signal fired(projectile: Projectile)
 
+## Emitted when this tank is hit by a projectile, carrying the damage from the
+## projectile's stats resource. A future health component subscribes to this
+## signal (per AGENTS.md: a tank emits hit(damage), subscribers react); there
+## is no health UI yet.
+signal hit(damage: float)
+
 @export var stats: TankStats
 
 ## Path to the rotating turret head inside the model instance; the head's

@@ -15,3 +15,8 @@ extends Resource
 ## Maximum travel distance in meters. The shell impacts at that point even
 ## when it hit nothing, so this must cover the arena's diagonal.
 @export var max_range: float = 60.0
+
+## Damage dealt to a tank hit by this projectile: when the shell's impact
+## collider is a tank, that tank emits hit(damage) with this value (a future
+## health component subscribes to that signal).
+@export var damage: float = 25.0

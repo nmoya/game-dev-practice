@@ -6,8 +6,8 @@ extends CharacterBody3D
 ## and flies at a constant finite speed (data-driven, so the opponent has time
 ## to dodge it) until it collides with a wall, the ground or a tank, or until
 ## it has traveled its max range. On impact it emits
-## impacted(position, normal, collider) and frees itself — the explosion
-## handling is a later task that subscribes to that signal.
+## impacted(position, normal, collider) and frees itself — main.gd subscribes
+## to that signal and spawns the Explosion effect at the impact point.
 ##
 ## All tuning (speed, max range) comes from the wired ProjectileStats
 ## resource, never constants.

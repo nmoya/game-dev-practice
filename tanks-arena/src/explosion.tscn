@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/explosion.gd" id="1_explosion"]
+[ext_resource type="Resource" path="res://data/explosion_stats.tres" id="2_stats"]
+
+[node name="Explosion" type="Node3D"]
+script = ExtResource("1_explosion")
+stats = ExtResource("2_stats")
+particles_path = NodePath("Particles")
+light_path = NodePath("Flash")
+
+[node name="Particles" type="CPUParticles3D" parent="."]
+emitting = false
+
+[node name="Flash" type="OmniLight3D" parent="."]

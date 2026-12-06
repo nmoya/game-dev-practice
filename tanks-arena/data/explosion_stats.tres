@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ExplosionStats" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/explosion_stats.gd" id="1_stats"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_particle"]
+radius = 0.15
+height = 0.3
+radial_segments = 8
+rings = 4
+
+[sub_resource type="Gradient" id="Gradient_ramp"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 0.95, 0.55, 1, 1, 0.45, 0.08, 1, 0.09, 0.08, 0.07, 0)
+
+[resource]
+script = ExtResource("1_stats")
+amount = 48
+lifetime = 0.9
+explosiveness = 1.0
+spread = 80.0
+emission_radius = 0.3
+initial_velocity = 9.0
+gravity = 14.0
+particle_scale = 1.0
+particle_mesh = SubResource("SphereMesh_particle")
+color_ramp = SubResource("Gradient_ramp")
+light_energy = 5.0
+light_color = Color(1, 0.65, 0.25, 1)
+light_range = 9.0
+light_fade_time = 0.35

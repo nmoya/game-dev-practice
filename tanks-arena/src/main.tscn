@@ -1,10 +1,11 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://src/tank.tscn" id="2_tank"]
 [ext_resource type="Script" path="res://src/arena.gd" id="3_arena"]
 [ext_resource type="Resource" path="res://data/arena_stats.tres" id="4_arena_stats"]
 [ext_resource type="PackedScene" path="res://src/tank_opponent.tscn" id="5_opponent"]
+[ext_resource type="PackedScene" path="res://src/explosion.tscn" id="6_explosion"]
 
 [sub_resource type="Environment" id="Environment_env"]
 background_mode = 2
@@ -24,6 +25,7 @@ size = Vector3(40, 0.2, 40)
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
+explosion_scene = ExtResource("6_explosion")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_env")
@@ -44,6 +46,8 @@ stats = ExtResource("4_arena_stats")
 [node name="OpponentTank" parent="." instance=ExtResource("5_opponent")]
 
 [node name="Projectiles" type="Node3D" parent="."]
+
+[node name="Explosions" type="Node3D" parent="."]
 
 [node name="Ground" type="StaticBody3D" parent="."]
 
