@@ -1,5 +1,19 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=5 format=3]
 
-[ext_resource type="PackedScene" path="res://assets/models/tank.glb" id="1_tank"]
+[ext_resource type="Script" path="res://src/tank.gd" id="1_tank"]
+[ext_resource type="PackedScene" path="res://assets/models/tank.glb" id="2_model"]
+[ext_resource type="Resource" path="res://data/tank_stats.tres" id="3_stats"]
 
-[node name="Tank" instance=ExtResource("1_tank")]
+[sub_resource type="BoxShape3D" id="BoxShape3D_hull"]
+size = Vector3(3.0, 1.7, 4.9)
+
+[node name="Tank" type="CharacterBody3D"]
+script = ExtResource("1_tank")
+stats = ExtResource("3_stats")
+turret_path = NodePath("Model/Turret")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="HullCollision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+shape = SubResource("BoxShape3D_hull")

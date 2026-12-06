@@ -8,10 +8,12 @@ Standard library only, so these tests run anywhere (CI has no Godot editor):
 they parse the hand-written .tscn files directly and validate the contract the
 game relies on (see AGENTS.md):
 
-- src/tank.tscn instantiates res://assets/models/tank.glb through a
-  res://-only PackedScene ext_resource and does not merge or reparent the
-  imported nodes, so the glb's "Turret" object stays an addressable child
-  ($Turret) of the Tank root for a later task to rotate from GDScript.
+- src/tank.tscn has a single CharacterBody3D root named "Tank" (so the hull
+  can move and collide via move_and_slide) that instances
+  res://assets/models/tank.glb through a res://-only PackedScene ext_resource
+  as a child, without merging or reparenting the imported nodes, so the glb's
+  "Turret" object stays an addressable descendant (Model/Turret) of the Tank
+  root for the tank script to rotate from GDScript.
 - src/main.tscn (the configured entry scene) instances src/tank.tscn at a
   visible position and keeps the WorldEnvironment / Sun / Camera3D nodes,
   plus a minimal static ground under the tank.
@@ -111,7 +113,10 @@ def scene_files() -> list[Path]:
 # --- Tests ---------------------------------------------------------------
 
 
-def test_tank_scene_instances_the_glb_by_res_path() -> None:
+GLB_OBJECT_NAMES = {"Hull", "Turret", "Barrel", "MuzzleBrake", "Hatch"}
+
+
+def test_tank_scene_root_is_a_physics_body_instancing_the_glb() -> None:
     assert TANK_TSCN.is_file(), f"missing {TANK_TSCN}"
     text = TANK_TSCN.read_text()
     glb_id = ext_id_by_path(text, "res://assets/models/tank.glb")
@@ -120,19 +125,35 @@ def test_tank_scene_instances_the_glb_by_res_path() -> None:
     assert res["type"] == "PackedScene", f"tank.glb must be referenced as a PackedScene, got {res['type']!r}"
     roots = [n for n in nodes(text) if n["parent"] is None]
     assert len(roots) == 1, f"tank.tscn must have exactly one root node, got {len(roots)}"
-    assert instance_id(roots[0]) == glb_id, "tank.tscn root must instance the tank.glb PackedScene"
     assert roots[0]["name"] == "Tank", f"tank.tscn root should be named Tank, got {roots[0]['name']!r}"
+    assert roots[0]["type"] == "CharacterBody3D", (
+        f"tank root must be a CharacterBody3D so the hull can move_and_slide, got {roots[0]['type']!r}"
+    )
+    instances = [n for n in nodes(text) if instance_id(n) == glb_id]
+    assert len(instances) == 1, f"tank.tscn must instance the tank.glb PackedScene exactly once, got {instances}"
+    assert instances[0]["parent"] == ".", "the glb instance must be a direct child of the Tank root"
 
 
 def test_tank_scene_keeps_glb_nodes_addressable() -> None:
     # The glb's named objects (Hull, Turret, Barrel, ...) import as children of
-    # the instanced root. tank.tscn must not add, merge or reparent any node,
-    # so "Turret" stays a direct child addressable as $Turret from GDScript.
+    # the instanced model node. tank.tscn may add its own nodes (the model
+    # instance, a collision shape, ...) but must not shadow or reparent the glb
+    # objects, so "<Model>/Turret" stays addressable from GDScript.
     text = TANK_TSCN.read_text()
-    all_nodes = nodes(text)
-    child_nodes = [n for n in all_nodes if n["parent"] is not None]
-    assert not child_nodes, f"tank.tscn must not add child nodes that could shadow glb objects: {child_nodes}"
-    assert "script" not in text, "tank.tscn is pure composition and must not attach logic"
+    glb_id = ext_id_by_path(text, "res://assets/models/tank.glb")
+    model = next((n for n in nodes(text) if instance_id(n) == glb_id), None)
+    assert model is not None, "tank.tscn must instance the tank.glb"
+    added = [n for n in nodes(text) if n["parent"] not in (None, ".")]
+    for n in added:
+        assert n["name"] not in GLB_OBJECT_NAMES, f"added node {n['name']!r} shadows a glb object name"
+    # Exactly one script (the tank behavior) may be attached, and only to the
+    # root: scenes stay pure composition everywhere else.
+    script_holders = [
+        str(attr(a, "name"))
+        for kind, a, body in sections(text)
+        if kind == "node" and re.search(r"^script = ", body, re.MULTILINE)
+    ]
+    assert script_holders == ["Tank"], f"only the Tank root may attach a script, got {script_holders}"
 
 
 def test_main_scene_instances_the_tank_scene() -> None:
