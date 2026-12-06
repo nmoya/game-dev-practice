@@ -147,38 +147,19 @@ def test_clearly_different_rust_palette() -> None:
 
 
 def test_generator_registers_opponent_builder_deterministically() -> None:
-    tree = ast.parse(GENERATOR.read_text())
-    defined = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
-    for builder in ("build_tank", "build_tank_opponent", "build_wall", "build_placeholder"):
-        assert builder in defined, f"generate_assets.py does not define {builder}()"
-    assets = None
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign) and any(
-            isinstance(t, ast.Name) and t.id == "ASSETS" for t in node.targets
-        ):
-            assets = {elt.id for elt in node.value.elts if isinstance(elt, ast.Name)}
-    assert assets is not None, "ASSETS list not found"
-    for builder in ("build_tank", "build_tank_opponent", "build_wall", "build_placeholder"):
-        assert builder in assets, f"{builder} is not registered in ASSETS"
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.Import, ast.ImportFrom)):
-            names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
-            assert "random" not in names, "generator must stay deterministic (no random module)"
-    source = GENERATOR.read_text()
-    assert 'export_glb("tank_opponent")' in source, "build_tank_opponent must export assets/models/tank_opponent.glb"
-    assert 'export_glb("tank")' in source, "build_tank export was removed"
-    assert 'export_glb("wall")' in source, "build_wall export was removed"
-    assert 'export_glb("placeholder")' in source, "build_placeholder export was removed"
-    # Each builder must still run on a clean scene: main() resets before every build.
-    main_fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "main")
-    calls = {c.func.id for c in ast.walk(main_fn) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
-    assert "reset_scene" in calls, "main() must reset_scene() before each builder"
+    from pipeline_test_helpers import assert_pipeline_structure
+
+    assert_pipeline_structure()
 
 
 def test_both_tanks_share_one_geometry_builder_with_different_palettes() -> None:
     """build_tank and build_tank_opponent must call the same geometry helper,
     each with its own palette, so the tank shape cannot drift apart."""
-    tree = ast.parse(GENERATOR.read_text())
+    models = GENERATOR.parent / "models"
+    source = (models / "tank_geometry.py").read_text()
+    for name in ("tank", "tank_opponent"):
+        source += "\n" + (models / f"{name}.py").read_text().replace("def build()", f"def build_{name}()")
+    tree = ast.parse(source)
     funcs = {n.name: n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
     tank_calls = {
         c.func.id

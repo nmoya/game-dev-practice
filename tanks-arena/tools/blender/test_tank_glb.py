@@ -257,25 +257,9 @@ def test_low_poly() -> None:
 
 
 def test_generator_registers_builders_without_randomness() -> None:
-    tree = ast.parse(GENERATOR.read_text())
-    defined = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
-    assert "build_tank" in defined, "generate_assets.py does not define build_tank()"
-    assert "build_placeholder" in defined, "build_placeholder() was removed"
-    assets = None
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign) and any(
-            isinstance(t, ast.Name) and t.id == "ASSETS" for t in node.targets
-        ):
-            assets = {elt.id for elt in node.value.elts if isinstance(elt, ast.Name)}
-    assert assets is not None, "ASSETS list not found"
-    assert "build_tank" in assets, "build_tank is not registered in ASSETS"
-    assert "build_placeholder" in assets, "build_placeholder is no longer registered in ASSETS"
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.Import, ast.ImportFrom)):
-            names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
-            assert "random" not in names, "generator must stay deterministic (no random module)"
-    source = GENERATOR.read_text()
-    assert 'export_glb("tank")' in source, "build_tank must export assets/models/tank.glb"
+    from pipeline_test_helpers import assert_pipeline_structure
+
+    assert_pipeline_structure()
 
 
 def test_placeholder_asset_still_generated() -> None:

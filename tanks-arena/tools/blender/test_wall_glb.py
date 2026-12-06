@@ -170,33 +170,9 @@ def test_flat_shading_and_low_poly() -> None:
 
 
 def test_generator_registers_build_wall_deterministically() -> None:
-    tree = ast.parse(GENERATOR.read_text())
-    defined = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
-    assert "build_wall" in defined, "generate_assets.py does not define build_wall()"
-    assert "build_tank" in defined, "build_tank() was removed"
-    assert "build_placeholder" in defined, "build_placeholder() was removed"
-    assets = None
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign) and any(
-            isinstance(t, ast.Name) and t.id == "ASSETS" for t in node.targets
-        ):
-            assets = {elt.id for elt in node.value.elts if isinstance(elt, ast.Name)}
-    assert assets is not None, "ASSETS list not found"
-    assert "build_wall" in assets, "build_wall is not registered in ASSETS"
-    assert "build_tank" in assets, "build_tank is no longer registered in ASSETS"
-    assert "build_placeholder" in assets, "build_placeholder is no longer registered in ASSETS"
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.Import, ast.ImportFrom)):
-            names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
-            assert "random" not in names, "generator must stay deterministic (no random module)"
-    source = GENERATOR.read_text()
-    assert 'export_glb("wall")' in source, "build_wall must export assets/models/wall.glb"
-    assert 'export_glb("tank")' in source, "build_tank export was removed"
-    assert 'export_glb("placeholder")' in source, "build_placeholder export was removed"
-    # Each builder must still run on a clean scene: main() resets before every build.
-    main_fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "main")
-    calls = {c.func.id for c in ast.walk(main_fn) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
-    assert "reset_scene" in calls, "main() must reset_scene() before each builder"
+    from pipeline_test_helpers import assert_pipeline_structure
+
+    assert_pipeline_structure()
 
 
 def test_existing_assets_still_present() -> None:
