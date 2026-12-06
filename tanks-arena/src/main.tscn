@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://src/tank.tscn" id="2_tank"]
@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://data/arena_stats.tres" id="4_arena_stats"]
 [ext_resource type="PackedScene" path="res://src/tank_opponent.tscn" id="5_opponent"]
 [ext_resource type="PackedScene" path="res://src/explosion.tscn" id="6_explosion"]
+[ext_resource type="Script" path="res://src/border_warning.gd" id="7_warning"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.18, 0.4, 0.7, 1)
@@ -45,3 +46,37 @@ stats = ExtResource("4_arena_stats")
 [node name="Projectiles" type="Node3D" parent="."]
 
 [node name="Explosions" type="Node3D" parent="."]
+
+[node name="WarningLayer" type="CanvasLayer" parent="."]
+
+[node name="BorderWarning" type="Control" parent="WarningLayer"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("7_warning")
+warning_color = Color(1, 0.05, 0.05, 0.6)
+thickness = 12.0
+
+[node name="Top" type="ColorRect" parent="WarningLayer/BorderWarning"]
+anchor_right = 1.0
+mouse_filter = 2
+
+[node name="Bottom" type="ColorRect" parent="WarningLayer/BorderWarning"]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Left" type="ColorRect" parent="WarningLayer/BorderWarning"]
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Right" type="ColorRect" parent="WarningLayer/BorderWarning"]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2

@@ -25,6 +25,7 @@ signal player_in_sight(in_sight: bool)
 @onready var opponent: TankOpponent = $OpponentTank
 @onready var projectiles: Node3D = $Projectiles
 @onready var explosions: Node3D = $Explosions
+@onready var border_warning: BorderWarning = $WarningLayer/BorderWarning
 
 ## Scene spawned at a projectile's impact point (an Explosion one-shot
 ## particle burst + light flash, src/explosion.tscn).
@@ -44,6 +45,7 @@ func _ready() -> void:
 	opponent.target = tank
 	opponent.fired.connect(_on_tank_fired)
 	opponent.player_in_sight.connect(func(in_sight: bool) -> void: player_in_sight.emit(in_sight))
+	player_in_sight.connect(border_warning.set_player_in_sight)
 
 
 ## Adds a shell fired by the player tank to the Projectiles node and connects
