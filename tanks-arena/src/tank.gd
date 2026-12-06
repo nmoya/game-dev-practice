@@ -107,7 +107,7 @@ func _drive(direction: Vector3, delta: float) -> void:
 func _movement_basis() -> Basis:
 	var source := turret.global_basis if turret != null else global_basis
 	var forward := -source.z
-	forward.y = 0.0
+	forward.y = 0
 	if forward.is_zero_approx():
 		return Basis.IDENTITY
 	forward = forward.normalized()
