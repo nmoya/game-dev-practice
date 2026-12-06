@@ -29,6 +29,7 @@ pkgs.mkShell {
     godot
     pkgs.blender
     pkgs.gnumake
+    pkgs.python3 # stdlib-only static tests in tools/test_*.py (make test)
   ];
 
   # Make the pinned export templates discoverable by Godot so that

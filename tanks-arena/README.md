@@ -34,9 +34,14 @@ make run         # play locally
 | `make assets` | Regenerate all models with Blender's Python API (headless)|
 | `make import` | Import project resources (needed before headless export)  |
 | `make build`  | CI-identical Web export into `build/index.html`           |
-| `make run`    | Run the game locally                                      |
-| `make check`  | Alias for `build` — must pass before every commit         |
+| `make test`   | Static `tools/test_*.py` + headless `tools/test_*_headless.gd` |
+| `make run`    | Run the game locally (imports first)                      |
+| `make check`  | `build` + `test` — must pass before every commit          |
 | `make clean`  | Remove `build/`                                           |
+
+Note: `.godot/` is gitignored, so always use the Make targets (which run
+`make import` automatically) rather than invoking `godot` directly on a fresh
+checkout — otherwise `class_name` types and imported models fail to load.
 
 ## Layout
 

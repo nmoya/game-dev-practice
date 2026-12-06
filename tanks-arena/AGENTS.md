@@ -24,11 +24,17 @@ task at a time, in the order given.
   `tools/blender/generate_assets.py`, run `make assets`, and commit both the
   script and the generated `.glb` files under `assets/models/` (CI has no
   Blender; the committed `.glb` files are the export-time source of truth).
-- After adding or changing any resource, run `make import` so `.godot/`
-  metadata is fresh for headless builds.
+- **Never invoke `godot` directly without importing first.** `.godot/` is
+  gitignored, so every fresh clone/worktree starts with no import cache, and
+  running `godot --path .` or `godot --headless -s tools/test_*_headless.gd`
+  before `make import` fails with `Could not find type "..."` (global
+  `class_name` cache missing) and `Cannot open .godot/imported/*.scn`
+  (models never imported). Always go through the Make targets — `make run`,
+  `make test`, `make check` all run `import` automatically — and after adding
+  or changing any resource run `make import` so `.godot/` is fresh.
 - Every change must pass `make check` (headless import + Web export, identical
-  to CI) **before** committing. Commit with conventional messages
-  (`feat:`, `fix:`, `chore:`, `docs:`, ...).
+  to CI, plus all tests in `tools/`) **before** committing. Commit with
+  conventional messages (`feat:`, `fix:`, `chore:`, `docs:`, ...).
 
 ## Dev loop
 
@@ -43,8 +49,9 @@ Make targets (run inside `nix-shell`):
 | `make assets` | Regenerate all models with headless Blender              |
 | `make import` | `godot --headless --path . --import --quit`              |
 | `make build`  | CI-identical Web export into `build/index.html`          |
-| `make run`    | Run the game locally (`godot --path .`)                  |
-| `make check`  | `build` — the gate before every commit                   |
+| `make test`   | Static `tools/test_*.py` + headless `tools/test_*_headless.gd` |
+| `make run`    | Run the game locally (imports first)                     |
+| `make check`  | `build` + `test` — the gate before every commit          |
 | `make clean`  | Remove `build/`                                          |
 
 ## Architecture rules (keep logic decoupled from data)
