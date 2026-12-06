@@ -42,6 +42,9 @@ var _cooldown_left: float
 
 
 func _ready() -> void:
+	# Character bodies need the other tank's static proxy, but not their own.
+	add_collision_exception_with($HullBlocker)
+	$HullBlocker.add_collision_exception_with(self)
 	if stats == null:
 		push_error("Tank: no TankStats resource wired via 'stats'.")
 	if not turret_path.is_empty():

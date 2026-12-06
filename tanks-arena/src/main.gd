@@ -57,6 +57,10 @@ func _on_projectile_impacted(position: Vector3, normal: Vector3, collider: Objec
 	_spawn_explosion(position, normal)
 	if collider is Tank:
 		(collider as Tank).hit.emit(damage)
+	# The group is the small shared interface: non-player tanks expose hit
+	# without main depending on their concrete scripts. Blockers are not in it.
+	elif collider is Node and collider.is_in_group("tanks") and collider.has_signal("hit"):
+		collider.emit_signal("hit", damage)
 
 
 ## Spawns an Explosion at world position `at`, bursting along the impact

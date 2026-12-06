@@ -8,6 +8,7 @@
 radius = 0.1
 
 [node name="Projectile" type="CharacterBody3D"]
+collision_mask = 3
 script = ExtResource("1_projectile")
 stats = ExtResource("3_stats")
 

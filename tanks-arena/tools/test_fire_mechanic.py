@@ -287,7 +287,11 @@ def test_main_scene_owns_a_projectiles_node_and_main_gd_wires_the_signal() -> No
 
 def test_opponent_tank_gets_no_fire_controls() -> None:
     text = OPPONENT_TSCN.read_text()
-    assert "script = " not in text, "the opponent scene must stay a scriptless static prop (no fire controls)"
+    assert ext_id_by_path(text, "res://src/tank_opponent.gd") is not None
+    opponent_script = (SRC_DIR / "tank_opponent.gd").read_text()
+    assert "Input." not in opponent_script and "projectile" not in opponent_script.lower(), (
+        "opponent behavior must not include player fire controls"
+    )
     assert "fire" not in text.lower(), "the opponent scene must not reference the fire action"
     main_text = MAIN_TSCN.read_text()
     # Only the player Tank instance is wired to the projectile scene: the

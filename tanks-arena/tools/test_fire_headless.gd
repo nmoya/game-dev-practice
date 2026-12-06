@@ -77,6 +77,9 @@ func _physics_process(_delta: float) -> bool:
 		1:
 			tank = main.get_node("Tank") as Tank
 			projectiles = main.get_node("Projectiles")
+			# Keep the wall test's firing lane clear now that shells can hit
+			# the opponent at muzzle height; phase B restores its spawn.
+			main.get_node("OpponentTank").position.x = 8.0
 			check(tank != null and tank.stats != null, "player tank has TankStats wired via 'stats'")
 			check(tank.stats != null and tank.stats.reload_time > 0.0, "stats.reload_time > 0 (reload cooldown from data)")
 			check(tank.projectile_scene != null, "tank.projectile_scene wired (res://src/projectile.tscn)")
@@ -152,6 +155,7 @@ func _physics_process(_delta: float) -> bool:
 				check(normal.dot(-aim) > 0.9, "impact normal opposes the flight direction: %s" % str(normal))
 				check(pos.z > 19.0, "impact happened at the far perimeter wall (pos=%s)" % str(pos))
 			check(shot == null or not is_instance_valid(shot), "the impacted projectile freed itself")
+			main.get_node("OpponentTank").position.x = 0.0
 			_phase_b()
 		130:
 			var ground := _impacts_with_tag("ground")

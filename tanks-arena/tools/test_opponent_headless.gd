@@ -9,7 +9,7 @@ extends SceneTree
 ## (src/tank_opponent.tscn -> assets/models/tank_opponent.glb) is spawned by
 ## main.gd on the arena's second spawn point, rotated to face the player
 ## tank's spawn point, in a clearly different (red/rust) color than the
-## player's olive tank, as a static prop without any script/controls — while
+## player's olive tank, as a static prop without player controls — while
 ## the player tank stays untouched on spawn point 0.
 
 var failures := 0
@@ -19,6 +19,7 @@ var second: Node3D
 var arena: Arena
 var tank: Tank
 var opponent: Node3D
+var first_tank_transform: Transform3D
 
 
 func check(cond: bool, msg: String) -> void:
@@ -40,6 +41,12 @@ func _physics_process(_delta: float) -> bool:
 	match frames:
 		1:
 			_run_checks(main)
+			first_tank_transform = tank.global_transform
+			# The second scene uses the same physics world. Do not let its
+			# tank overlap the first scene's newly collidable hull proxy.
+			tank.set_physics_process(false)
+			tank.collision_layer = 0
+			tank.get_node("HullBlocker").collision_layer = 0
 			# Determinism: build a second copy of the whole scene and compare.
 			var packed: PackedScene = load("res://src/main.tscn")
 			second = packed.instantiate()
@@ -63,7 +70,7 @@ func _run_checks(m: Node3D) -> void:
 	if opponent == null:
 		return
 	check(opponent is StaticBody3D, "the opponent is a static prop (StaticBody3D, got %s)" % opponent.get_class())
-	check(opponent.get_script() == null, "the opponent has no script attached (no player controls)")
+	check(opponent is TankOpponent and opponent.has_signal("hit"), "opponent exposes the hit signal without player controls")
 	check(not (opponent is Tank), "the opponent is not a player-controlled Tank")
 
 	# --- placement: spawn point 1, facing the player's spawn point ---------
@@ -119,5 +126,5 @@ func _compare_deterministic(m: Node3D) -> void:
 	var t := m.get_node_or_null("Tank")
 	check(a != null and opponent != null and a.global_transform == opponent.global_transform,
 		"opponent placement is identical across two builds of main.tscn")
-	check(t != null and tank != null and t.global_transform == tank.global_transform,
+	check(t != null and t.global_transform == first_tank_transform,
 		"player tank placement is identical across two builds of main.tscn")

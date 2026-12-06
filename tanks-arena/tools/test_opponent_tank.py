@@ -9,7 +9,7 @@ tests parse the hand-written Godot files directly and validate the contract
 the opponent tank relies on (see AGENTS.md):
 
 - src/tank_opponent.tscn is pure composition: one StaticBody3D root named
-  "OpponentTank" (a static prop — no script anywhere, so no player controls)
+  "OpponentTank" (a static prop with a hit signal but no player controls)
   that instances res://assets/models/tank_opponent.glb exactly once as a
   direct child (like src/tank.tscn wraps tank.glb), plus a hull
   CollisionShape3D so the opponent is collidable. res:// paths only.
@@ -21,7 +21,7 @@ the opponent tank relies on (see AGENTS.md):
 - src/tank.tscn (the player tank with its controls) is untouched.
 
 Behavioral checks (opponent spawned at spawn point 1 facing the player,
-red vs olive hull color, no script attached) live in
+red vs olive hull color, no player controls) live in
 tools/test_opponent_headless.gd, run with:
 
     godot --headless --path . -s res://tools/test_opponent_headless.gd
@@ -73,14 +73,14 @@ def test_opponent_scene_is_a_static_prop_without_controls() -> None:
     assert roots[0]["type"] == "StaticBody3D", (
         f"the opponent is a static prop: root should be a StaticBody3D, got {roots[0]['type']!r}"
     )
-    # No script anywhere in the scene: the opponent must not carry the player
-    # controls (scenes are pure composition, behavior lives in src/*.gd).
+    # The opponent exposes its hit signal without carrying player controls.
     script_holders = [
         str(attr(a, "name"))
         for kind, a, body in sections(text)
         if kind == "node" and re.search(r"^script = ", body, re.MULTILINE)
     ]
-    assert script_holders == [], f"tank_opponent.tscn must not attach any script, got {script_holders}"
+    assert script_holders == ["OpponentTank"], f"only the opponent root should carry behavior, got {script_holders}"
+    assert ext_id_by_path(text, "res://src/tank_opponent.gd") is not None
     # Collidable hull so the player tank (and later projectiles) hit it.
     assert any(n["type"] == "CollisionShape3D" for n in nodes(text)), (
         "tank_opponent.tscn needs a CollisionShape3D for the hull"

@@ -6,9 +6,11 @@
 [ext_resource type="PackedScene" path="res://src/projectile.tscn" id="4_projectile"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_hull"]
-size = Vector3(3.0, 1.7, 4.9)
+size = Vector3(3.0, 2.2, 4.9)
 
-[node name="Tank" type="CharacterBody3D"]
+[node name="Tank" type="CharacterBody3D" groups=["tanks"]]
+collision_layer = 2
+collision_mask = 7
 script = ExtResource("1_tank")
 stats = ExtResource("3_stats")
 turret_path = NodePath("Model/Turret")
@@ -25,5 +27,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, 1.0)
 current = true
 
 [node name="HullCollision" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+shape = SubResource("BoxShape3D_hull")
+
+[node name="HullBlocker" type="StaticBody3D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HullBlocker"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 shape = SubResource("BoxShape3D_hull")

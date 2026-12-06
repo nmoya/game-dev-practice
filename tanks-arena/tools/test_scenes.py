@@ -36,7 +36,7 @@ TANK_TSCN = SRC_DIR / "tank.tscn"
 MAIN_TSCN = SRC_DIR / "main.tscn"
 PROJECT_GODOT = TANKS_ARENA_ROOT / "project.godot"
 
-SECTION_RE = re.compile(r"^\[(\w+)([^\]]*)\]\n([^\[]*)", re.MULTILINE)
+SECTION_RE = re.compile(r'^\[(\w+)((?:[^\]"]|"[^"]*"|\[[^\]]*\])*)\]\n([^\[]*)', re.MULTILINE)
 
 
 # --- .tscn parsing helpers -------------------------------------------------
