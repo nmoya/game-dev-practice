@@ -10,3 +10,5 @@ reload_time = 1.2
 preferred_distance = 20.0
 aim_tolerance = 0.08
 fire_range = 45.0
+fire_delay_min = 0.3
+fire_delay_max = 0.8

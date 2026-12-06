@@ -16,15 +16,39 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var stats := load("res://data/opponent_stats.tres") as OpponentStats
+	var stats := (load("res://data/opponent_stats.tres") as OpponentStats).duplicate() as OpponentStats
 	var ai := TankAI.new()
 	var offset := Vector3(0, 0, -30)
-	check(ai.decide(offset, 0, true, true, stats).move.z < 0, "approaches from outside preferred distance")
-	check(not ai.decide(offset, 0, false, true, stats).fire, "blocked sight prevents fire")
-	check(not ai.decide(offset, 1, true, true, stats).fire, "misalignment prevents fire")
-	check(not ai.decide(offset, 0, true, false, stats).fire, "reload prevents fire")
-	check(not ai.decide(offset * 2, 0, true, true, stats).fire, "range prevents fire")
-	check(ai.decide(offset, 0, true, true, stats).fire, "aligned target in range permits fire")
+	stats.fire_delay_min = 0.5
+	stats.fire_delay_max = 0.5
+	check(ai.decide(offset, 0, true, true, stats, 0.1).move.z < 0, "approaches from outside preferred distance")
+	check(not ai.decide(offset, 0, true, true, stats, 0.4).fire, "does not fire before fixed delay")
+	check(ai.decide(offset, 0, true, true, stats, 0.1).fire, "fires after fixed delay")
+	check(not ai.decide(offset, 0, true, false, stats, 0.1).fire, "reload prevents fire")
+	check(not ai.decide(offset * 2, 0, true, true, stats, 0.1).fire, "range prevents fire")
+	check(ai.decide(offset, 0, true, true, stats, 0.0).fire, "cooldown and range do not restart engagement")
+	check(not ai.decide(offset, 0, false, true, stats, 0.1).fire, "blocked sight prevents fire")
+	check(not ai.decide(offset, 0, true, true, stats, 0.1).fire, "sight reacquisition restarts delay")
+	check(not ai.decide(offset, 1, true, true, stats, 0.1).fire, "misalignment prevents fire")
+	check(not ai.decide(offset, 0, true, true, stats, 0.1).fire, "realignment restarts delay")
+	check(ai.decide(offset, 0, true, true, stats, 0.5).fire, "fires after realignment delay")
+
+	stats.fire_delay_min = 0.2
+	stats.fire_delay_max = 0.9
+	var random := RandomNumberGenerator.new()
+	random.seed = 12345
+	var expected := RandomNumberGenerator.new()
+	expected.seed = 12345
+	ai = TankAI.new(random)
+	var samples: Array[float] = []
+	for i in range(12):
+		var delay := expected.randf_range(stats.fire_delay_min, stats.fire_delay_max)
+		samples.append(delay)
+		ai.decide(offset, 0, false, true, stats, 0.0)
+		check(not ai.decide(offset, 0, true, true, stats, 0.0).fire, "engagement %d starts waiting" % i)
+		check(not ai.decide(offset, 0, true, true, stats, delay - 0.0001).fire, "engagement %d waits for sampled delay" % i)
+		check(ai.decide(offset, 0, true, true, stats, 0.0002).fire, "engagement %d fires within sampled range" % i)
+	check(samples.min() >= stats.fire_delay_min and samples.max() <= stats.fire_delay_max and samples.min() < samples.max(), "seeded engagements sample varying delays in range")
 
 	var world := Node3D.new()
 	root.add_child(world)

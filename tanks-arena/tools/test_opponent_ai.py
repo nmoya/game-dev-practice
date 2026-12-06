@@ -1,5 +1,6 @@
 """Static contracts for the computer-controlled tank."""
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,8 +21,17 @@ def test_wiring():
     assert "opponent.fired.connect(_on_tank_fired)" in main
     assert "opponent.player_in_sight.connect" in main
     for prop in ("move_speed", "turret_turn_speed", "reload_time",
-                 "preferred_distance", "aim_tolerance", "fire_range"):
+                 "preferred_distance", "aim_tolerance", "fire_range",
+                 "fire_delay_min", "fire_delay_max"):
         assert f"{prop} = " in stats
+    stats_script = (ROOT / "src/opponent_stats.gd").read_text()
+    delays = []
+    for prop in ("fire_delay_min", "fire_delay_max"):
+        assert re.search(rf"@export var {prop}:\s*float", stats_script)
+        match = re.search(rf"^{prop}\s*=\s*([0-9.]+)\s*$", stats, re.MULTILINE)
+        assert match
+        delays.append(float(match.group(1)))
+    assert 0 <= delays[0] <= delays[1]
     for text in (scene, main, stats, logic, driver):
         assert "uid://" not in text
 

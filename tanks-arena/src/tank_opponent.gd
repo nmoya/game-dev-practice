@@ -15,9 +15,11 @@ func _input(_event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if stats == null or turret == null or not is_instance_valid(target):
+		ai.reset_engagement()
 		return
 	var tuning := stats as OpponentStats
 	if tuning == null:
+		ai.reset_engagement()
 		return
 	var from := turret.global_position
 	var to := target.global_position
@@ -30,7 +32,7 @@ func _physics_process(delta: float) -> void:
 	var offset := to - from
 	var desired_yaw := atan2(-offset.x, -offset.z)
 	var yaw_error := wrapf(desired_yaw - turret.global_rotation.y, -PI, PI)
-	var decision := ai.decide(offset, yaw_error, clear, _cooldown_left <= 0, tuning)
+	var decision := ai.decide(offset, yaw_error, clear, _cooldown_left <= 0, tuning, delta)
 	turret.rotate_y(clampf(yaw_error, -tuning.turret_turn_speed * delta, tuning.turret_turn_speed * delta))
 	var world_move: Vector3 = decision.move
 	var local_move := global_basis.inverse() * world_move
