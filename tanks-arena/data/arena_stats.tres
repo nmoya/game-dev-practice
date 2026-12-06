@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ArenaStats" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://src/arena_stats.gd" id="1_stats"]
+[ext_resource type="Script" path="res://src/wall_placement.gd" id="2_placement"]
+[ext_resource type="PackedScene" path="res://assets/models/wall.glb" id="3_wall"]
+
+[sub_resource type="Resource" id="WallPlacement_1"]
+script = ExtResource("2_placement")
+position = Vector3(-6, 0, -3)
+rotation_y = 1.5707963267948966
+
+[sub_resource type="Resource" id="WallPlacement_2"]
+script = ExtResource("2_placement")
+position = Vector3(-6, 0, 3)
+rotation_y = 1.5707963267948966
+
+[sub_resource type="Resource" id="WallPlacement_3"]
+script = ExtResource("2_placement")
+position = Vector3(6, 0, -3)
+rotation_y = 1.5707963267948966
+
+[sub_resource type="Resource" id="WallPlacement_4"]
+script = ExtResource("2_placement")
+position = Vector3(6, 0, 3)
+rotation_y = 1.5707963267948966
+
+[sub_resource type="Resource" id="WallPlacement_5"]
+script = ExtResource("2_placement")
+position = Vector3(-12, 0, 0)
+rotation_y = 0.0
+
+[sub_resource type="Resource" id="WallPlacement_6"]
+script = ExtResource("2_placement")
+position = Vector3(12, 0, 0)
+rotation_y = 0.0
+
+[resource]
+script = ExtResource("1_stats")
+wall_scene = ExtResource("3_wall")
+width = 40.0
+depth = 40.0
+obstructions = Array[ExtResource("2_placement")]([SubResource("WallPlacement_1"), SubResource("WallPlacement_2"), SubResource("WallPlacement_3"), SubResource("WallPlacement_4"), SubResource("WallPlacement_5"), SubResource("WallPlacement_6")])
+spawn_points = Array[Transform3D]([Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -16), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 16)])
+ground_thickness = 0.2
+ground_color = Color(0.3, 0.31, 0.27, 1)
