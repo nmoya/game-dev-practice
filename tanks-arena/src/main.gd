@@ -20,7 +20,9 @@ extends Node3D
 
 @onready var arena: Arena = $Arena
 @onready var tank: Tank = $Tank
-@onready var opponent: Node3D = $OpponentTank
+signal player_in_sight(in_sight: bool)
+
+@onready var opponent: TankOpponent = $OpponentTank
 @onready var projectiles: Node3D = $Projectiles
 @onready var explosions: Node3D = $Explosions
 
@@ -39,6 +41,9 @@ func _ready() -> void:
 	# shell's impacted signal (subsystems talk via signals, nobody reaches
 	# into siblings).
 	tank.fired.connect(_on_tank_fired)
+	opponent.target = tank
+	opponent.fired.connect(_on_tank_fired)
+	opponent.player_in_sight.connect(func(in_sight: bool) -> void: player_in_sight.emit(in_sight))
 
 
 ## Adds a shell fired by the player tank to the Projectiles node and connects
@@ -79,8 +84,7 @@ func _spawn_explosion(at: Vector3, normal: Vector3) -> void:
 
 ## Places the opponent tank on the arena's second spawn point, rotated to
 ## face the player tank's spawn point (yaw only — the tank stays level on the
-## ground). The opponent has no controls yet (a later task adds the
-## computer opponent); for now it is a static prop.
+## ground).
 func _place_opponent() -> void:
 	var spawn := arena.get_spawn_point(1)
 	var player_spawn := arena.get_spawn_point(0)

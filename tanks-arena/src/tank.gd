@@ -78,18 +78,22 @@ func _physics_process(delta: float) -> void:
 		move.x -= 1.0
 	if Input.is_action_pressed("move_right"):
 		move.x += 1.0
+	_drive(move, delta)
+	# Fire mechanic: the fire action launches a shell from the muzzle along the
+	# turret's aim direction, rate-limited by the reload cooldown.
+	if Input.is_action_just_pressed("fire") and _cooldown_left <= 0:
+		_fire()
+
+
+func _drive(move: Vector3, delta: float) -> void:
 	# Hull-relative movement: the hull's local -Z is its forward direction.
 	var direction := basis * move.normalized()
 	velocity.x = direction.x * stats.move_speed
 	velocity.z = direction.z * stats.move_speed
 	velocity.y -= ProjectSettings.get_setting("physics/3d/default_gravity") * delta
 	move_and_slide()
-	# Fire mechanic: the fire action launches a shell from the muzzle along the
-	# turret's aim direction, rate-limited by the reload cooldown.
 	if _cooldown_left > 0:
 		_cooldown_left -= delta
-	if Input.is_action_just_pressed("fire") and _cooldown_left <= 0:
-		_fire()
 
 
 ## Aiming direction: where the turret head currently points (its -Z).
