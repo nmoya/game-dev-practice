@@ -97,6 +97,27 @@ def tres_resource_body(text: str) -> str:
     return next(body for kind, _a, body in sections(text) if kind == "resource")
 
 
+def gd_block(src: str, header: str) -> str:
+    """Extract a GDScript block through the next line at the same indentation."""
+    match = re.search(rf"^(?P<indent>[ \t]*){header}[^\n]*\n", src, re.MULTILINE)
+    assert match is not None, f"tank.gd is missing fire logic matching {header!r}"
+    indent = match.group("indent")
+    end = re.search(rf"^{re.escape(indent)}(?=\S)", src[match.end():], re.MULTILINE)
+    return src[match.start():match.end() + end.start() if end else len(src)]
+
+
+def assert_fire_logic_has_no_tuning_floats(src: str) -> None:
+    physics = gd_block(src, r"func _physics_process\(")
+    drive = gd_block(src, r"func _drive\(")
+    fire_logic = "\n".join((
+        gd_block(physics, r'if Input\.is_action_just_pressed\("fire"\)'),
+        gd_block(drive, r"if _cooldown_left\s*>"),
+        gd_block(src, r"func _fire\("),
+    ))
+    literals = re.findall(r"(?<![\w.])\d+\.\d+(?![\d])", fire_logic)
+    assert set(literals) <= {"1.0"}, f"tank.gd fire logic hardcodes tuning floats: {sorted(set(literals))}"
+
+
 # --- Tests ---------------------------------------------------------------
 
 
@@ -228,10 +249,32 @@ def test_tank_script_fires_projectile_from_muzzle_with_cooldown() -> None:
         "tank.gd must not use raw keycodes / key events"
     )
     assert "uid://" not in src, "hand-written scripts must use res:// paths only"
-    # No hardcoded tuning floats: the only numeric literal allowed is 1.0
-    # (the unit input direction component), same invariant as before.
-    literals = re.findall(r"(?<![\w.])\d+\.\d+(?![\d])", src)
-    assert set(literals) <= {"1.0"}, f"tank.gd hardcodes tuning floats: {sorted(set(literals))}"
+    assert_fire_logic_has_no_tuning_floats(src)
+
+
+def test_fire_float_check_ignores_unrelated_movement() -> None:
+    src = TANK_GD.read_text().replace(
+        "\tvar move := Vector3.ZERO", "\tvar forward := Vector3.FORWARD\n\tforward.y = 0.0\n\tvar move := Vector3.ZERO"
+    )
+    assert "forward.y = 0.0" in src
+    assert_fire_logic_has_no_tuning_floats(src)
+
+
+def test_fire_float_check_rejects_tuning_in_each_fire_block() -> None:
+    src = TANK_GD.read_text()
+    for original, replacement in (
+        ('if Input.is_action_just_pressed("fire") and _cooldown_left <= 0:',
+         'if Input.is_action_just_pressed("fire") and _cooldown_left <= 2.5:'),
+        ("_cooldown_left -= delta", "_cooldown_left -= 2.5 * delta"),
+        ("_cooldown_left = stats.reload_time", "_cooldown_left = 2.5"),
+    ):
+        assert original in src, f"regression fixture missing {original!r}"
+        try:
+            assert_fire_logic_has_no_tuning_floats(src.replace(original, replacement))
+        except AssertionError as exc:
+            assert "2.5" in str(exc), f"unexpected failure: {exc}"
+        else:
+            raise AssertionError(f"fire float check accepted {replacement!r}")
 
 
 def test_tank_scene_wires_projectile_scene_and_muzzle_marker() -> None:
