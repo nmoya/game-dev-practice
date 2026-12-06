@@ -9,7 +9,7 @@ extends SceneTree
 ## (src/tank_opponent.tscn -> assets/models/tank_opponent.glb) is spawned by
 ## main.gd on the arena's second spawn point, rotated to face the player
 ## tank's spawn point, in a clearly different (red/rust) color than the
-## player's olive tank, as a static prop without player controls — while
+## player's olive tank, as an AI-controlled character without player controls — while
 ## the player tank stays untouched on spawn point 0.
 
 var failures := 0
@@ -47,10 +47,14 @@ func _physics_process(_delta: float) -> bool:
 			tank.set_physics_process(false)
 			tank.collision_layer = 0
 			tank.get_node("HullBlocker").collision_layer = 0
+			opponent.set_physics_process(false)
+			opponent.set("collision_layer", 0)
+			opponent.get_node("HullBlocker").collision_layer = 0
 			# Determinism: build a second copy of the whole scene and compare.
 			var packed: PackedScene = load("res://src/main.tscn")
 			second = packed.instantiate()
 			root.add_child(second)
+			second.get_node("OpponentTank").set_physics_process(false)
 		2:
 			_compare_deterministic(second)
 			if failures == 0:
@@ -69,9 +73,10 @@ func _run_checks(m: Node3D) -> void:
 	check(opponent != null, "main.tscn has an OpponentTank node")
 	if opponent == null:
 		return
-	check(opponent is StaticBody3D, "the opponent is a static prop (StaticBody3D, got %s)" % opponent.get_class())
+	check(opponent is CharacterBody3D, "the opponent is a movable character (got %s)" % opponent.get_class())
 	check(opponent is TankOpponent and opponent.has_signal("hit"), "opponent exposes the hit signal without player controls")
-	check(not (opponent is Tank), "the opponent is not a player-controlled Tank")
+	check(opponent is Tank and (opponent as TankOpponent).target == tank,
+		"the opponent shares tank mechanics and targets the player")
 
 	# --- placement: spawn point 1, facing the player's spawn point ---------
 	var s0 := arena.get_spawn_point(0)

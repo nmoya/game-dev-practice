@@ -75,6 +75,8 @@ func _physics_process(_delta: float) -> bool:
 	frames += 1
 	match frames:
 		1:
+			# Keep the target stationary and prevent unrelated AI shots.
+			main.get_node("OpponentTank").set_physics_process(false)
 			tank = main.get_node("Tank") as Tank
 			projectiles = main.get_node("Projectiles")
 			# Keep the wall test's firing lane clear now that shells can hit

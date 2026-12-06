@@ -74,6 +74,8 @@ func _physics_process(_delta: float) -> bool:
 	frames += 1
 	match frames:
 		1:
+			# This test controls every shot; prevent unrelated AI impacts.
+			main.get_node("OpponentTank").set_physics_process(false)
 			tank = main.get_node("Tank") as Tank
 			projectiles = main.get_node("Projectiles")
 			explosions = main.get_node("Explosions")
