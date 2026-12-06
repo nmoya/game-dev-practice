@@ -8,8 +8,8 @@ Standard library only, like tools/test_scenes.py / tools/test_arena.py: these
 tests parse the hand-written Godot files directly and validate the contract
 the opponent tank relies on (see AGENTS.md):
 
-- src/tank_opponent.tscn is pure composition: one StaticBody3D root named
-  "OpponentTank" (a static prop with a hit signal but no player controls)
+- src/tank_opponent.tscn is pure composition: one CharacterBody3D root named
+  "OpponentTank" (an AI-controlled tank with no player controls)
   that instances res://assets/models/tank_opponent.glb exactly once as a
   direct child (like src/tank.tscn wraps tank.glb), plus a hull
   CollisionShape3D so the opponent is collidable. res:// paths only.
@@ -67,11 +67,11 @@ def test_opponent_scene_wraps_the_opponent_glb() -> None:
     assert steps == expected, f"load_steps={steps} but {expected} resources are declared"
 
 
-def test_opponent_scene_is_a_static_prop_without_controls() -> None:
+def test_opponent_scene_is_ai_controlled_without_player_controls() -> None:
     text = TANK_OPPONENT_TSCN.read_text()
     roots = [n for n in nodes(text) if n["parent"] is None]
-    assert roots[0]["type"] == "StaticBody3D", (
-        f"the opponent is a static prop: root should be a StaticBody3D, got {roots[0]['type']!r}"
+    assert roots[0]["type"] == "CharacterBody3D", (
+        f"the moving opponent root should be a CharacterBody3D, got {roots[0]['type']!r}"
     )
     # The opponent exposes its hit signal without carrying player controls.
     script_holders = [
