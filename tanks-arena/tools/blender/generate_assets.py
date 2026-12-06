@@ -17,6 +17,7 @@ Rules for agents (see AGENTS.md):
   in Godot; rotate in the scene if needed, not in the asset).
 """
 
+import math
 from pathlib import Path
 
 import bpy
@@ -54,6 +55,71 @@ def export_glb(name: str) -> Path:
     return path
 
 
+def _finish_mesh_object(obj: "bpy.types.Object", material: "bpy.types.Material") -> "bpy.types.Object":
+    """Assign a material and force flat shading on a primitive mesh object."""
+    obj.data.materials.append(material)
+    for poly in obj.data.polygons:
+        poly.use_smooth = False
+    return obj
+
+
+def _apply_transforms(obj: "bpy.types.Object") -> None:
+    """Bake rotation and scale into the mesh so bevels and joins behave."""
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+
+
+def _add_bevel(obj: "bpy.types.Object", width: float, segments: int = 2) -> None:
+    """Add a small bevel modifier and apply it (keeps polygon counts low)."""
+    mod = obj.modifiers.new("Bevel", "BEVEL")
+    mod.width = width
+    mod.segments = segments
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+
+
+def add_box(
+    name: str,
+    dims: tuple[float, float, float],
+    location: tuple[float, float, float],
+    material: "bpy.types.Material",
+    bevel: float = 0.0,
+    rotation: "tuple[float, float, float] | None" = None,
+) -> "bpy.types.Object":
+    """Add a beveled box (dims = full size in meters, Blender Z-up space)."""
+    bpy.ops.mesh.primitive_cube_add(location=location)
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.scale = (dims[0] / 2.0, dims[1] / 2.0, dims[2] / 2.0)
+    if rotation is not None:
+        obj.rotation_euler = rotation
+    _apply_transforms(obj)
+    if bevel > 0.0:
+        _add_bevel(obj, bevel)
+    return _finish_mesh_object(obj, material)
+
+
+def add_cylinder(
+    name: str,
+    radius: float,
+    depth: float,
+    location: tuple[float, float, float],
+    material: "bpy.types.Material",
+    rotation: "tuple[float, float, float] | None" = None,
+    vertices: int = 12,
+) -> "bpy.types.Object":
+    """Add a flat-shaded low-vertex cylinder (wheels, barrel, hatch)."""
+    bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=depth, location=location)
+    obj = bpy.context.active_object
+    obj.name = name
+    if rotation is not None:
+        obj.rotation_euler = rotation
+    _apply_transforms(obj)
+    return _finish_mesh_object(obj, material)
+
+
 def build_placeholder() -> None:
     """Placeholder model that proves the pipeline works end to end.
 
@@ -67,9 +133,97 @@ def build_placeholder() -> None:
     export_glb("placeholder")
 
 
+def build_tank() -> None:
+    """Low-poly war tank: tracked hull plus a separate rotating turret head.
+
+    The hull parts (body, sloped glacis, two tracks, wheels) are joined into a
+    single mesh object named "Hull". The turret is a separate top-level object
+    named exactly "Turret" whose origin sits at its base center, with the
+    barrel parented under it, so Godot can rotate the head (barrel included)
+    independently of the hull.
+
+    The tank faces +Y in Blender; the glTF export (Y-up) turns that into -Z,
+    which is Godot's forward direction. Real-world scale: ~3.0 m wide,
+    ~5.9 m long including the barrel, ~2.4 m tall. Fully deterministic.
+    """
+    hull_mat = add_material("tank_olive", (0.25, 0.30, 0.14, 1.0))
+    turret_mat = add_material("tank_olive_dark", (0.20, 0.25, 0.12, 1.0))
+    track_mat = add_material("track_gray", (0.14, 0.14, 0.15, 1.0))
+    wheel_mat = add_material("wheel_gray", (0.26, 0.26, 0.27, 1.0))
+    barrel_mat = add_material("barrel_steel", (0.21, 0.22, 0.23, 1.0))
+
+    # Hull: two side tracks with six wheels each, a boxy body and a sloped
+    # front glacis plate.
+    hull_parts: list["bpy.types.Object"] = []
+    for side, tag in ((-1.0, "L"), (1.0, "R")):
+        hull_parts.append(
+            add_box(f"Track_{tag}", (0.5, 4.8, 0.78), (side * 1.25, 0.0, 0.55), track_mat, bevel=0.12)
+        )
+        for i in range(6):
+            hull_parts.append(
+                add_cylinder(
+                    f"Wheel_{tag}_{i}",
+                    0.34,
+                    0.44,
+                    (side * 1.27, -2.0 + i * 0.8, 0.52),
+                    wheel_mat,
+                    rotation=(0.0, math.pi / 2.0, 0.0),
+                    vertices=10,
+                )
+            )
+    body = add_box("HullBody", (2.3, 4.4, 0.9), (0.0, 0.0, 1.2), hull_mat, bevel=0.08)
+    hull_parts.append(body)
+    hull_parts.append(
+        add_box(
+            "Glacis",
+            (2.3, 1.3, 0.12),
+            (0.0, 2.05, 1.02),
+            hull_mat,
+            bevel=0.04,
+            rotation=(-math.radians(52.0), 0.0, 0.0),
+        )
+    )
+
+    # Join all hull parts into one mesh object named "Hull" (the turret stays
+    # separate — do NOT join it in here).
+    bpy.ops.object.select_all(action="DESELECT")
+    for part in hull_parts:
+        part.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.join()
+    hull = bpy.context.active_object
+    hull.name = "Hull"
+    hull.data.name = "Hull"
+
+    # Turret: boxy/rounded head as its own top-level object. Move its origin to
+    # the base center so rotating it pivots around the hull top.
+    turret = add_box("Turret", (1.7, 2.1, 0.68), (0.0, -0.3, 2.0), turret_mat, bevel=0.18)
+    bpy.context.scene.cursor.location = (0.0, -0.3, 1.66)
+    bpy.ops.object.select_all(action="DESELECT")
+    turret.select_set(True)
+    bpy.context.view_layer.objects.active = turret
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+
+    # Barrel (plus muzzle brake and hatch) parented under the turret so they
+    # rotate together with the head. The barrel points forward (+Y).
+    barrel = add_cylinder(
+        "Barrel", 0.09, 2.6, (0.0, 2.15, 2.0), barrel_mat, rotation=(-math.pi / 2.0, 0.0, 0.0), vertices=10
+    )
+    muzzle = add_cylinder(
+        "MuzzleBrake", 0.13, 0.28, (0.0, 3.32, 2.0), barrel_mat, rotation=(-math.pi / 2.0, 0.0, 0.0), vertices=10
+    )
+    hatch = add_cylinder("Hatch", 0.28, 0.1, (0.45, -0.85, 2.36), turret_mat, vertices=10)
+    for child in (barrel, muzzle, hatch):
+        child.parent = turret
+        child.matrix_parent_inverse = turret.matrix_world.inverted()
+
+    export_glb("tank")
+
+
 # One entry per generated model. Each builder runs on a clean scene.
 ASSETS = [
     build_placeholder,
+    build_tank,
 ]
 
 
