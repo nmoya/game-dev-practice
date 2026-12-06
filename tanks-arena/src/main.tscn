@@ -1,9 +1,10 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://src/tank.tscn" id="2_tank"]
 [ext_resource type="Script" path="res://src/arena.gd" id="3_arena"]
 [ext_resource type="Resource" path="res://data/arena_stats.tres" id="4_arena_stats"]
+[ext_resource type="PackedScene" path="res://src/tank_opponent.tscn" id="5_opponent"]
 
 [sub_resource type="Environment" id="Environment_env"]
 background_mode = 2
@@ -39,6 +40,8 @@ script = ExtResource("3_arena")
 stats = ExtResource("4_arena_stats")
 
 [node name="Tank" parent="." instance=ExtResource("2_tank")]
+
+[node name="OpponentTank" parent="." instance=ExtResource("5_opponent")]
 
 [node name="Ground" type="StaticBody3D" parent="."]
 

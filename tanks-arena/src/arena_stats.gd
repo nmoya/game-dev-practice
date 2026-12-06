@@ -23,9 +23,8 @@ extends Resource
 ## Inner obstruction walls placed around the middle of the arena as cover.
 @export var obstructions: Array[WallPlacement] = []
 
-## Spawn points: index 0 is the player tank, index 1 is reserved for the
-## opponent tank (next task). They sit on opposite sides of the arena and
-## face each other.
+## Spawn points: index 0 is the player tank, index 1 is the opponent tank.
+## They sit on opposite sides of the arena and face each other.
 @export var spawn_points: Array[Transform3D] = []
 
 ## Thickness of the ground slab in meters; its top face sits at y = 0.

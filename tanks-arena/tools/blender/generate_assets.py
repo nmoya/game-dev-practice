@@ -10,6 +10,9 @@ generated .glb artifacts are the source of truth at export time.
 
 Rules for agents (see AGENTS.md):
 - Add one builder function per model and register it in ASSETS below.
+- Model variants (e.g. the player and opponent tanks) share one geometry
+  helper and differ only through a palette parameter, so the shared shape,
+  node structure and scale stay identical between variants.
 - Each builder starts from a clean scene (main() resets it for you).
 - Keep models deterministic: no randomness without a fixed seed.
 - Blender is Z-up and glTF export converts to Y-up automatically. Build
@@ -133,8 +136,36 @@ def build_placeholder() -> None:
     export_glb("placeholder")
 
 
-def build_tank() -> None:
-    """Low-poly war tank: tracked hull plus a separate rotating turret head.
+# Hull/turret color palette of one tank build:
+# (hull material name, hull base color, turret material name, turret base
+# color). The tracks, wheels and barrel keep the same neutral materials for
+# every tank, so two builds with different palettes differ only in hull and
+# turret color, never in shape. Colors are linear-ish RGBA like Blender's.
+TankPalette = tuple[str, tuple[float, float, float, float], str, tuple[float, float, float, float]]
+
+# Player tank: olive green.
+PLAYER_TANK_PALETTE: TankPalette = (
+    "tank_olive",
+    (0.25, 0.30, 0.14, 1.0),
+    "tank_olive_dark",
+    (0.20, 0.25, 0.12, 1.0),
+)
+
+# Opponent tank: clearly different rust/red so the two tanks read as enemies
+# at a glance.
+OPPONENT_TANK_PALETTE: TankPalette = (
+    "tank_rust",
+    (0.55, 0.18, 0.10, 1.0),
+    "tank_rust_dark",
+    (0.42, 0.13, 0.08, 1.0),
+)
+
+
+def _build_tank(palette: TankPalette) -> None:
+    """Build the low-poly war tank geometry with the given hull/turret palette.
+
+    Shared by every tank variant (player, opponent, ...): identical shape,
+    node structure and scale, only the hull/turret materials differ.
 
     The hull parts (body, sloped glacis, two tracks, wheels) are joined into a
     single mesh object named "Hull". The turret is a separate top-level object
@@ -146,8 +177,9 @@ def build_tank() -> None:
     which is Godot's forward direction. Real-world scale: ~3.0 m wide,
     ~5.9 m long including the barrel, ~2.4 m tall. Fully deterministic.
     """
-    hull_mat = add_material("tank_olive", (0.25, 0.30, 0.14, 1.0))
-    turret_mat = add_material("tank_olive_dark", (0.20, 0.25, 0.12, 1.0))
+    hull_name, hull_color, turret_name, turret_color = palette
+    hull_mat = add_material(hull_name, hull_color)
+    turret_mat = add_material(turret_name, turret_color)
     track_mat = add_material("track_gray", (0.14, 0.14, 0.15, 1.0))
     wheel_mat = add_material("wheel_gray", (0.26, 0.26, 0.27, 1.0))
     barrel_mat = add_material("barrel_steel", (0.21, 0.22, 0.23, 1.0))
@@ -217,7 +249,23 @@ def build_tank() -> None:
         child.parent = turret
         child.matrix_parent_inverse = turret.matrix_world.inverted()
 
+
+def build_tank() -> None:
+    """Player tank model: assets/models/tank.glb in the olive palette."""
+    _build_tank(PLAYER_TANK_PALETTE)
     export_glb("tank")
+
+
+def build_tank_opponent() -> None:
+    """Opponent tank model: assets/models/tank_opponent.glb in the rust palette.
+
+    Same low-poly tank shape, node structure ("Hull" + separate "Turret" with
+    the "Barrel" parented under it), facing and real-world scale as tank.glb —
+    only the hull/turret color is different (rust/red instead of olive), so
+    the two tanks are clearly distinguishable in the arena.
+    """
+    _build_tank(OPPONENT_TANK_PALETTE)
+    export_glb("tank_opponent")
 
 
 def build_wall() -> None:
@@ -264,6 +312,7 @@ def build_wall() -> None:
 ASSETS = [
     build_placeholder,
     build_tank,
+    build_tank_opponent,
     build_wall,
 ]
 
