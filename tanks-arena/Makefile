@@ -43,6 +43,8 @@ run: import
 
 ## check: gate before every commit — the project must still build and pass tests
 check: build test
+	# Run the camera test against the packed scenes, not the source project.
+	$(GODOT) --headless --path "$(abspath $(dir $(EXPORT_HTML)))" --main-pack "$(abspath $(basename $(EXPORT_HTML))).pck" -s res://tools/test_camera_headless.gd
 
 ## clean: remove generated build output
 clean:

@@ -50,9 +50,13 @@ func _physics_process(_delta: float) -> bool:
 		1:
 			# _ready() has run: the turret head must be resolved and carry the camera.
 			check(tank.turret != null and tank.turret.name == "Turret", "turret head wired to the model's Turret node")
+			if tank.turret == null:
+				quit(1)
+				return true
 			cam = tank.turret.get_node_or_null("Camera3D")
-			check(cam is Camera3D, "the turret has a Camera3D child (got %s)" % str(tank.turret.get_node_or_null("Camera3D")))
+			check(cam != null, "the turret has a Camera3D child (got %s)" % str(cam))
 			if cam == null:
+				quit(1)
 				return true
 			check(cam.current, "the turret camera sets current = true")
 			check(root.get_camera_3d() == cam, "the turret camera is the viewport's active camera (got %s)" % str(root.get_camera_3d()))
@@ -99,5 +103,6 @@ func _physics_process(_delta: float) -> bool:
 				print("all headless camera checks passed")
 			else:
 				print("%d headless camera checks failed" % failures)
+			quit(1 if failures else 0)
 			return true
 	return false
