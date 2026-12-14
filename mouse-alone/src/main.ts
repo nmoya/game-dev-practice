@@ -1,5 +1,6 @@
 import * as T from 'three';
 import R from '@dimforge/rapier3d-compat';
+import { waypoint } from './world/route.ts';
 import { house } from './world/house.ts';
 import { physics } from './world/physics.ts';
 import { game } from './config/game.ts';
@@ -12,6 +13,7 @@ const map = document.querySelector<HTMLButtonElement>('#map')!;
 const back = document.querySelector<HTMLButtonElement>('#back')!;
 const menu = document.querySelector('main')!;
 const hud = document.querySelector('aside')!;
+const objective = document.querySelector('small')!;
 const label = document.querySelector('strong')!;
 const arrow = document.querySelector('i')!;
 const canvas = document.querySelector('canvas')!;
@@ -34,8 +36,8 @@ async function boot() {
   const scene = new T.Scene();
   scene.background = new T.Color(0xe4ccb0);
   const haze = new T.FogExp2(0xf2d6ae, 0.004);
-  const { root, levels, active } = house();
-  const { move, clearance } = physics(active);
+  const { root, overview: setOverview } = house();
+  const { move, clearance } = physics(root);
   const mouse = createMouse();
   const target = cheese();
   scene.add(root, mouse.root, target);
@@ -68,7 +70,9 @@ async function boot() {
     hud.hidden = next !== 'playing';
     menu.hidden = overview || !hud.hidden;
     back.hidden = !overview;
-    levels.forEach((level) => (level.visible = overview || level === active));
+    setOverview(overview);
+    target.visible = !overview;
+    mouse.root.visible = !overview;
     scene.fog = overview ? null : haze;
     renderer.shadowMap.enabled = !overview;
     keys.clear();
@@ -145,9 +149,10 @@ async function boot() {
       now / 1000,
       ['KeyW', 'KeyS', 'KeyA', 'KeyD'].some((k) => keys.has(k)),
     );
-    shadow.position.set(pos.x, 0.161, pos.z);
+    const ground = clearance(pos, new T.Vector3(0, -1, 0), 2) + 0.2;
+    shadow.position.set(pos.x, pos.y - ground + 0.016, pos.z);
     shadow.rotation.z = mouse.root.rotation.y;
-    shadow.visible = pos.y < 1;
+    shadow.visible = ground < 1 && state !== 'house';
     camera.clearViewOffset();
     if (state === 'house') {
       const center = new T.Vector3(177, 130, 320);
@@ -169,10 +174,14 @@ async function boot() {
         innerHeight,
       );
     } else {
-      follow.follow(camera, mouse.root, clearance);
-      const delta = target.position.clone().sub(pos);
+      follow.follow(camera, mouse.root, clearance, elapsed);
+      const { name, point } = waypoint(pos);
+      objective.textContent = name;
+      const delta = point.sub(pos);
       label.textContent =
-        delta.length() < game.reach ? 'E · Take cheese' : `${(delta.length() * 0.05).toFixed(1)} m`;
+        pos.distanceTo(target.position) < game.reach
+          ? 'E · Take cheese'
+          : `${(delta.length() * 0.05).toFixed(1)} m`;
       arrow.style.transform = `rotate(${Math.atan2(delta.x, -delta.z) + follow.yaw}rad)`;
     }
     renderer.render(scene, camera);
