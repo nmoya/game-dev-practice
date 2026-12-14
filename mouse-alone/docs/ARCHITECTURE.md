@@ -6,6 +6,8 @@
 
 `src/world/domus/` is a local copy of Domus's `src/example-home/`, `plan-geometry.ts`, `three-floor-model.ts` and model-only types from `floorplan-data.ts`. The generator builds meshes and textures in memory. `src/world/house.ts` rebases floor 3 to the origin and uses Domus's 245-unit exploded spacing for the overview only. `src/world/structure.ts` adapts each local drawing scale and offset to a shared world-space stairwell. It replaces the decorative stairs, splits structural slabs and ceilings around the opening, and cuts the same opening in the floor finishes. During play each flight rises 50 units in 32 steps; the entrance is at Y = −50, bedroom at 50 and roof at 100. Overview hides ceilings and spreads levels apart while physics stays paused.
 
+On floor 4, a full-height plaster wall separates Marilia's office (Right office in Domus) from the boiler room. Both rooms face the landing.
+
 On floor 3, +Y is up, X/Z are plan coordinates and initial forward is −Z. One unit is approximately 5 cm, based on the 16-unit dining table height. Spawn and goal are in `src/config/game.ts`. After refreshing the Domus snapshot, verify the level index, units, room names and collision tests.
 
 ## Simulation

@@ -46,6 +46,27 @@ test('the furnished dining aisle connects spawn to the kitchen and the kitchen c
   world.free();
 });
 
+test("the boiler room and Marilia's office share a full-height wall", () => {
+  const { root, levels } = house();
+  const { world } = physics(root);
+  const upper = levels[2];
+  for (const x of [251, 270, 289]) {
+    for (const y of [game.radius + 0.15, 44]) {
+      for (const [z, direction] of [
+        [240, 1],
+        [248.5, -1],
+      ]) {
+        const origin = upper.localToWorld(new Vector3(x, y, z));
+        const ray = new R.Ray(origin, new Vector3(0, 0, direction));
+        const hit = world.castRay(ray, 2, true);
+        const face = direction === 1 ? 241 : 248;
+        expect(hit?.timeOfImpact).toBeCloseTo(Math.abs(face - z) * upper.scale.z);
+      }
+    }
+  }
+  world.free();
+});
+
 test('walk all three flights up and down and climb onto the bed without jumping', () => {
   const { move, world } = physics(house().root);
   let p = new Vector3(...game.spawn);
