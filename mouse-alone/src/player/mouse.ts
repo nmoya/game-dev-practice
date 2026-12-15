@@ -54,7 +54,7 @@ export function createMouse() {
   root.add(tail);
   oval(0xc83925, 0, 0.08, -0.225, 0.485, 0.435, 0.165).rotation.x = 0.25;
   oval(0xd6442d, 0.4, 0.25, 0.08, 0.125, 0.105, 0.36).rotation.y = 0.42;
-  root.traverse((p) => (p.castShadow = true));
+  root.traverse((p) => (p.castShadow = p.receiveShadow = true));
   function animate(t: number, walking: boolean) {
     tail.rotation.y = Math.sin(t * 4) * 0.13;
     root.rotation.x = walking ? Math.sin(t * 22) * 0.07 : 0;

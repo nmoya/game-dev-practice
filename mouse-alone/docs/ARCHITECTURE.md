@@ -16,6 +16,12 @@ Floors 3 and 4 have waist-high white railings on the hall side of the stairs and
 
 The framed prints and kitchen backsplash use WebP textures in `public/assets/`. To regenerate them, place the original `1.JPG`–`5.JPG`, `8.JPG`, `9.JPG` and `kitchen.png` in `reviews/refs/` and run `nix develop --command bash tools/paintings.sh`.
 
+## Lighting
+
+`src/world/lighting.ts` uses the assembled house's world transforms. Named lamp fixtures aim warm beams along their local down axis, with short-range spill for shaded lamps. Cool sky lights sit outside the casements and glazed doors. Keep the fixture and opening names in sync with Domus when refreshing the model. The motion sensor remains controlled by `house.ts`.
+
+Gameplay fades between eight nearby beams, favoring the floor ahead of the camera. Their shadow maps are cached on layer 1 (static house meshes only); the mouse receives these shadows and casts a dynamic sun shadow. Moving a wall or light during play requires invalidating the affected shadow maps. Overview and review use brighter fill without the local beams.
+
 ## Simulation
 
 `src/world/physics.ts` converts mesh bounds on all levels into static Rapier boxes, with a spherical character controller and explicit gravity. Thin decorations and instanced details are excluded. Boxes approximate curves and rotated furniture; add targeted proxies when designing tight routes. `src/camera/follow.ts` shortens the camera arm using a ray against the same colliders. Mouse visuals and the cheese are independent procedural meshes. The HUD points to the next landmark from `src/world/route.ts` and reports distance to that waypoint. Pickup always uses 3D distance to the cheese.

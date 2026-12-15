@@ -11,7 +11,7 @@ function block(parent: T.Group, [x, z, r, b]: Box, bottom: number, top: number, 
     new T.MeshStandardMaterial({ color }),
   );
   mesh.position.set((x + r) / 2, (top + bottom) / 2, (z + b) / 2);
-  mesh.receiveShadow = true;
+  mesh.castShadow = mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
 }
@@ -155,7 +155,7 @@ function enclose(level: T.Group, index: number) {
       );
       slope.rotation.y = Math.PI / 2;
       slope.position.set(left, 0, 550);
-      slope.receiveShadow = true;
+      slope.castShadow = slope.receiveShadow = true;
       slope.name = 'Sloped bedroom wall';
       level.add(slope);
     }

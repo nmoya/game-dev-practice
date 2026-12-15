@@ -2,6 +2,7 @@ import * as T from 'three';
 import R from '@dimforge/rapier3d-compat';
 import { waypoint } from './world/route.ts';
 import { house } from './world/house.ts';
+import { createLighting } from './world/lighting.ts';
 import { physics } from './world/physics.ts';
 import { game } from './config/game.ts';
 import { createMouse } from './player/mouse.ts';
@@ -34,9 +35,10 @@ async function boot() {
   addEventListener('resize', resize);
   await R.init();
   const scene = new T.Scene();
-  scene.background = new T.Color(0xe4ccb0);
-  const haze = new T.FogExp2(0xf2d6ae, 0.004);
-  const { root, levels, overview: setOverview, updateFixtures } = house();
+  scene.background = new T.Color(0xdce9f5);
+  const haze = new T.FogExp2(0xb9a899, 0.0016);
+  const { root, levels, lamps, overview: setOverview, updateFixtures } = house();
+  const lighting = createLighting(root, lamps);
   const { move, clearance } = physics(root);
   const mouse = createMouse();
   const target = cheese();
@@ -44,14 +46,9 @@ async function boot() {
   mouse.root.position.set(...game.spawn);
   mouse.root.position.y = 0.64;
   mouse.root.rotation.y = 2.28;
-  const sun = root.children.find((c) => c instanceof T.DirectionalLight)!;
-  sun.castShadow = true;
-  sun.target.position.set(157, 0, 320);
-  sun.position.add(sun.target.position);
-  root.add(sun.target);
-  Object.assign(sun.shadow.camera, { left: -180, right: 180, top: 180, bottom: -180, far: 450 });
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.normalBias = 0.055;
+  const portrait = new T.PointLight(0xffddb4, 0, 8);
+  portrait.position.copy(mouse.root.position).add(new T.Vector3(-1.5, 2.4, 2));
+  scene.add(portrait);
   const shadow = new T.Mesh(
     new T.CircleGeometry(1, 48),
     new T.MeshBasicMaterial({ color: 0x2a1320, opacity: 0.28, transparent: true }),
@@ -75,6 +72,10 @@ async function boot() {
     mouse.root.visible = !overview;
     scene.fog = overview ? null : haze;
     renderer.shadowMap.enabled = !overview;
+    renderer.toneMapping = overview ? T.NoToneMapping : T.AgXToneMapping;
+    renderer.toneMappingExposure = 1.6;
+    lighting.overview(overview);
+    portrait.intensity = next === 'intro' ? 22 : 0;
     keys.clear();
     jump = false;
     if (next !== 'playing') document.exitPointerLock?.();
@@ -196,6 +197,7 @@ async function boot() {
           : `${(delta.length() * 0.05).toFixed(1)} m`;
       arrow.style.transform = `rotate(${Math.atan2(delta.x, -delta.z) + follow.yaw}rad)`;
     }
+    if (state !== 'house') lighting.update(pos, camera);
     renderer.render(scene, camera);
   });
 }
