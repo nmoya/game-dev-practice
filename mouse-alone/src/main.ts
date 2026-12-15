@@ -36,7 +36,7 @@ async function boot() {
   const scene = new T.Scene();
   scene.background = new T.Color(0xe4ccb0);
   const haze = new T.FogExp2(0xf2d6ae, 0.004);
-  const { root, overview: setOverview } = house();
+  const { root, levels, overview: setOverview, updateFixtures } = house();
   const { move, clearance } = physics(root);
   const mouse = createMouse();
   const target = cheese();
@@ -60,17 +60,17 @@ async function boot() {
   shadow.scale.set(0.54, 0.96, 1);
   scene.add(shadow);
   const keys = new Set<string>();
-  type State = 'intro' | 'playing' | 'paused' | 'won' | 'house';
+  type State = 'intro' | 'playing' | 'paused' | 'won' | 'house' | 'review';
   let state: State = 'intro',
     previous: State = 'intro';
   let jump = false;
   function show(next: State) {
     state = next;
-    const overview = next === 'house';
+    const overview = next === 'house' || next === 'review';
     hud.hidden = next !== 'playing';
     menu.hidden = overview || !hud.hidden;
-    back.hidden = !overview;
-    setOverview(overview);
+    back.hidden = next !== 'house';
+    setOverview(next === 'house');
     target.visible = !overview;
     mouse.root.visible = !overview;
     scene.fog = overview ? null : haze;
@@ -98,6 +98,12 @@ async function boot() {
     show('house');
   };
   back.onclick = () => show(previous);
+  const review = import.meta.env.DEV
+    ? (await import('./review/editor.ts')).createReview(renderer, scene, levels, (active) => {
+        if (active) previous = state;
+        show(active ? 'review' : previous);
+      })
+    : undefined;
   function pause() {
     if (state === 'playing') show('paused');
   }
@@ -131,6 +137,7 @@ async function boot() {
     const pos = move(direction, keys.has('ShiftLeft') || keys.has('ShiftRight'), jump);
     jump = false;
     mouse.root.position.copy(pos);
+    updateFixtures(pos);
     if (direction.lengthSq()) mouse.root.rotation.y = Math.atan2(-direction.x, -direction.z);
     if (pos.distanceTo(target.position) < game.reach && keys.has('KeyE')) show('won');
   }
@@ -139,6 +146,11 @@ async function boot() {
   renderer.setAnimationLoop((now) => {
     const elapsed = Math.min(0.1, (now - last) / 1000);
     last = now;
+    if (state === 'review') {
+      shadow.visible = false;
+      review!.render(elapsed);
+      return;
+    }
     if (state === 'playing') accumulator += elapsed;
     while (accumulator >= game.step && state === 'playing') {
       tick();

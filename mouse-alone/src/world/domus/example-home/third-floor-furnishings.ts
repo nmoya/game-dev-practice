@@ -2,6 +2,9 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { ModelTools } from "../three-floor-model.ts";
 import { addIndoorAc } from "./indoor-ac.ts";
+import { addLivingDetails, addMixer } from "./living-details.ts";
+import { addEspressoMachine, addKitchenDetails, addPetStation } from "./kitchen-details.ts";
+import { oakTop, printSurface, wallFinishes } from "./interior-finishes.ts";
 
 type Point = [x: number, y: number, z: number];
 const oak = "#a87143";
@@ -44,24 +47,25 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
   }
 
   const glazing = group(parent, "Balcony glass wall and sliding doors", [0, 0, 84]);
-  // Keep the island inside the kitchen and center the solid bay on it.
+  // Align the door with the aisle between the island and the wall counter.
   const islandCenterX = 228;
   const solidLeft = islandCenterX - 26.75;
-  const solidRight = islandCenterX + 26.75;
+  const solidRight = islandCenterX + 17.5;
+  const counterEdge = 271.25;
   box(glazing, [66, -3, 73, 3], 37, "#d4b99a");
   const solidBay = box(glazing, [solidLeft, -3, solidRight, 3], 37, "#d4b99a");
   solidBay.name = "Solid balcony wall section";
-  box(glazing, [287, -3, 294, 3], 37, "#d4b99a");
+  box(glazing, [counterEdge, -3, 294, 3], 37, "#d4b99a");
   for (const y of [1, 34.9]) {
-    for (const [left, right] of [[73, solidLeft], [solidRight, 287]]) {
+    for (const [left, right] of [[73, solidLeft], [solidRight, counterEdge]]) {
       block(glazing, [(left + right) / 2, y, 0], [right - left, 2, 3.2], graphite);
     }
   }
-  for (const x of [73, 126.5, solidLeft, solidRight, 287]) block(glazing, [x, 17.8, 0], [2, 33, 3.1], graphite);
+  for (const x of [73, 126.5, solidLeft, solidRight, counterEdge]) block(glazing, [x, 17.8, 0], [2, 33, 3.1], graphite);
   const glass = new THREE.MeshStandardMaterial({
     color: "#b3d5d9", transparent: true, opacity: 0.30, roughness: 0.2, depthWrite: false,
   });
-  for (const [left, right] of [[73, 126.5], [126.5, solidLeft], [solidRight, 287]]) {
+  for (const [left, right] of [[73, 126.5], [126.5, solidLeft], [solidRight, counterEdge]]) {
     const pane = new THREE.Mesh(new THREE.BoxGeometry(right - left - 2, 32, 0.85), glass);
     pane.name = "Balcony glass pane";
     pane.position.set((left + right) / 2, 18, 0);
@@ -69,6 +73,7 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
     glazing.add(pane);
   }
   block(glazing, [solidLeft - 3.7, 15, 1.0], [0.85, 5.2, 1.2], "#bfc0b6", 0.38);
+  block(glazing, [solidRight + 2.5, 16, 1], [0.85, 5.2, 1.2], "#bfc0b6", 0.38);
 
   const front = group(parent, "Front balcony", [167.5, 0, 571]);
   const iron = "#192d25";
@@ -144,19 +149,10 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
   const island = group(parent, "Dark kitchen island with white marble", [islandCenterX, 0.15, 129]);
   block(island, [0, 1.4, 0], [29.5, 2.8, 77.5], "#292923");
   block(island, [0, 7.8, 0], [32, 11.6, 80], "#46463e", 0.45);
-  for (const z of [-26, 0, 26]) {
-    block(island, [-16.05, 8.1, z], [0.5, 10.1, 25.3], "#535049", 0.2);
-    block(island, [-16.4, 11.15, z], [0.36, 0.5, 8], "#aa9982", 0.16);
-  }
   marble(island, 35, 84, 14.5);
   const coffee = group(island, "Barista espresso machine", [2, 15.68, -31]);
-  block(coffee, [0, 0.85, 0], [13, 1.7, 15.4], graphite, 0.6);
-  block(coffee, [2.3, 4.45, 0], [8.4, 7.5, 13.1], "#777a76", 0.8);
-  block(coffee, [-1.4, 7.9, 0], [8.4, 2.9, 14.3], "#b8b8b0", 0.65);
-  block(coffee, [-4.6, 7.5, 0.6], [1.35, 1.1, 10.8], graphite, 0.4);
-  cylinder(coffee, -3.1, 2.5, 1.55, 2.1, offWhite, 1.74, 1.2);
-  cylinder(coffee, 2.6, -3.9, 2.7, 2.85, "#5c5145", 9.35, 1.95);
-  cylinder(coffee, 2.6, -3.9, 2.87, 0.42, graphite, 12.2);
+  coffee.rotation.y = Math.PI;
+  addEspressoMachine(coffee, { block, cylinder, mesh });
 
   // Offset the foot toward the glazing so the tilted shade sits over the light.
   const kitchenLamp = group(parent, "Kitchen floor lamp", [204, 0.15, 96]);
@@ -197,32 +193,36 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
   const pantryRight = 262;
   const counterRight = 289.75;
   const cornerZ = 254;
-  block(longCounter, [0, 6.8, 11], [17.8, 13.6, 159], graphite, 0.44);
+  block(longCounter, [0, 6.8, 7], [17.8, 13.6, 167], graphite, 0.44);
   const shortCounter = group(counter, "Kitchen counter return", [(pantryRight + counterRight) / 2, 0, 265]);
   block(shortCounter, [0, 6.8, 0], [counterRight - pantryRight, 13.6, 22], graphite, 0.44);
 
   // A single L-shaped slab meets the pantry and has no join at the corner.
   const counterOutline = new THREE.Shape([
-    [271.25, 95], [counterRight, 95], [counterRight, 276],
-    [pantryRight, 276], [pantryRight, cornerZ], [271.25, cornerZ],
+    [counterEdge, 87], [counterRight, 87], [counterRight, 276],
+    [pantryRight, 276], [pantryRight, cornerZ], [counterEdge, cornerZ],
   ].map(([x, z]) => new THREE.Vector2(x, -z)));
   const counterTop = mesh(counter, new THREE.ExtrudeGeometry(counterOutline, { depth: 2.35, bevelEnabled: false }), "#f0ede7");
   counterTop.name = "Continuous kitchen marble top";
   counterTop.rotation.x = -Math.PI / 2;
   counterTop.position.y = 13.325;
-  const veins = group(counter, "", [280.5, 0, 174.5]);
-  marbleVeins(veins, 18.5, 159, 14.5);
-  const kitchenSink = group(longCounter, "Kitchen sink", [0, 0, 45]);
+  const veins = group(counter, "", [280.5, 0, 170.5]);
+  marbleVeins(veins, 18.5, 167, 14.5);
+  addMixer(group(counter, "Mint stand mixer", [279.5, 15.675, 261.25]), { mesh, block, cylinder });
+  const kitchenSink = group(longCounter, "Kitchen sink", [0, 0, 60]);
   block(kitchenSink, [0, 15.9, 0], [13.7, 0.5, 21], "#9aa7a1", 0.35);
   block(kitchenSink, [0, 16.2, 0], [10.1, 0.3, 15], "#687977", 0.12);
-  // Lower Z moves the cooktop toward the balcony end, on the right in the view.
-  const cooktop = group(longCounter, "Kitchen cooktop", [0, 0, -46]);
+  const cooktop = group(longCounter, "Kitchen cooktop", [0, 0, -54]);
   block(cooktop, [0, 15.9, 0], [13.8, 0.5, 24.3], "#282b2a", 0.25);
   for (const z of [-4.7, 4.7]) for (const x of [-3.1, 3.1]) cylinder(cooktop, x, z, 2.0, 0.15, "#505351", 16.2);
 
-  const ac = group(longCounter, "Air conditioner above the cooktop", [8.45, 30.8, cooktop.position.z - 8]);
+  const ac = group(longCounter, "Air conditioner above the cooktop", [8.45, 43.5, cooktop.position.z]);
   ac.rotation.y = Math.PI;
   addIndoorAc(ac, block, "kitchen", "living");
+  const tools = { group, block, cylinder, mesh, lamp };
+  addKitchenDetails(parent, tools, longCounter.position.z + kitchenSink.position.z - 10.5);
+  addPetStation(parent, tools);
+  wallFinishes(parent);
 
   const fridge = group(parent, "Tall kitchen fridge", [224.5, 0.15, 264.85]);
   block(fridge, [0, 18.8, 0], [25.6, 37.6, 22.2], "#919691", 1.15);
@@ -232,19 +232,29 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
   block(fridge, [9.5, 18.2, -12.02], [0.85, 10.1, 1.4], "#676b64", 0.39);
   block(fridge, [0, 5.15, -12.02], [11.4, 0.7, 1.35], "#676b64", 0.32);
 
-  const pantry = group(parent, "Tall pantry cabinet beside the fridge", [(pantryLeft + pantryRight) / 2, 0.15, 265]);
-  block(pantry, [0, 18.8, 0], [pantryRight - pantryLeft, 37.6, 22], graphite);
-  block(pantry, [0, 27.1, -11.1], [23.8, 19.5, 1.05], "#535049", 0.34);
-  block(pantry, [0, 10.3, -11.1], [23.8, 13.5, 1.05], "#535049", 0.34);
-  for (const y of [20.4, 14.1]) block(pantry, [8, y, -11.75], [0.65, 3.8, 0.62], "#ae9e85", 0.22);
+  const ovens = group(parent, "Stacked ovens beside the fridge", [(pantryLeft + pantryRight) / 2, 0.15, 265]);
+  block(ovens, [0, 18.8, 0], [pantryRight - pantryLeft, 37.6, 22], graphite);
+  for (const y of [10.5, 28]) {
+    block(ovens, [0, y, -11.4], [23.8, 17, 1], "#999b94", 0.25);
+    block(ovens, [0, y - 1.8, -12], [23.1, 12.8, 0.4], "#191d20", 0.2);
+    block(ovens, [0, y - 2.6, -12.25], [19, 8, 0.2], "#344046", 0.1);
+    block(ovens, [0, y + 6.5, -12], [7, 2.7, 0.4], "#1d2426");
+    for (const x of [-8, 8]) {
+      block(ovens, [x, y + 3, -12.6], [1, 0.8, 1.2], graphite);
+      const knob = cylinder(ovens, x, -12.45, 1.15, 1.1, "#545756", y + 5.95);
+      knob.rotation.x = Math.PI / 2;
+    }
+    block(ovens, [0, y + 3, -13.2], [20, 0.85, 0.85], "#d3d4ca", 0.3);
+  }
 
   const loungeCenter = 477;
   const media = group(parent, "TV on wooden stand", [87, 0.15, loungeCenter]);
   media.rotation.y = Math.PI;
-  block(media, [0, 1.6, 0], [14.2, 3.2, 78], walnut, 0.4);
-  block(media, [0, 7.7, 0], [16.4, 10, 84], oak, 0.65);
-  block(media, [0, 13.05, 0], [18, 1.45, 86], "#bc885b", 0.4);
-  for (const z of [-27, 0, 27]) {
+  // After the half turn, negative local Z extends toward the French doors.
+  block(media, [0, 1.6, -13.5], [14.2, 3.2, 105], walnut, 0.4);
+  block(media, [0, 7.7, -13.5], [16.4, 10, 111], oak, 0.65);
+  block(media, [0, 13.05, -13.5], [18, 1.45, 113], "#bc885b", 0.4);
+  for (const z of [-54, -27, 0, 27]) {
     block(media, [-8.35, 7.5, z], [0.75, 7.4, 26], walnut, 0.4);
     block(media, [-8.83, 8.8, z], [0.45, 0.64, 4.7], "#bda586", 0.15);
   }
@@ -277,10 +287,10 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
   // The board sits on the sofa-side partition, with the gear facing into Storage.
   const pegwall = group(storage, "Inline-skate equipment pegwall", [210.9, 29, 533]);
   pegwall.rotation.y = Math.PI / 2;
-  block(pegwall, [0, 0, 0], [66, 32, 1.8], "#cdb28d", 0.5);
+  block(pegwall, [0, 0, 0], [66, 32, 1.8], "#ece9de", 0.5);
   const columns = 21;
   const rows = 10;
-  const holes = new THREE.InstancedMesh(new THREE.CircleGeometry(0.39, 8),
+  const holes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.32, 1.1),
     new THREE.MeshStandardMaterial({ color: "#78644f" }), columns * rows);
   const hole = new THREE.Matrix4();
   for (let row = 0; row < rows; row++) for (let col = 0; col < columns; col++) {
@@ -297,40 +307,45 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
     hub.position.set(x, y, z + 0.69);
     hub.castShadow = false;
   }
-  for (const [x, y, accent] of [
-    [-24, -0.2, "#4e8688"], [-9, -0.2, "#4e8688"], [7, -9.2, "#ad674e"], [23, -9.2, "#ad674e"],
+  for (const [x, y, accent, tire] of [
+    [-24, 2, "#1c1c20", "#212126"], [-9, 2, "#1c1c20", "#212126"],
+    [-24, -12, "#704332", "#312d2c"], [-9, -12, "#704332", "#312d2c"],
+    [7, -11, "#272831", "#ee642e"], [23, -11, "#272831", "#ee642e"],
   ] as const) {
     const skate = group(pegwall, "Inline skate", [x, y, 4]);
+    skate.rotation.z = y < 0 ? -0.22 : -0.06;
     block(skate, [-2.7, 8.2, -2.05], [0.8, 0.8, 4.4], graphite, 0.3);
     block(skate, [0, 2.65, 0], [12.5, 2.45, 3.6], graphite, 0.85);
-    block(skate, [1.9, 4.35, 0], [8.8, 3.6, 4.9], "#484c4b", 1.4);
+    block(skate, [1.9, 4.35, 0], [8.8, 3.6, 4.9], accent, 1.4);
     block(skate, [-3.1, 6.7, 0], [6.3, 7.8, 5.25], accent, 1.6).rotation.z = 0.14;
     block(skate, [-3.35, 10.45, 0], [4.1, 0.6, 3.2], graphite, 0.25);
-    block(skate, [-2.6, 7.7, 2.65], [4.6, 0.82, 0.54], "#e0d9c9", 0.22);
-    for (const dx of [-4.65, -1.55, 1.55, 4.65]) wheel(skate, dx, 0, 1.15, "#e5d7b8");
+    block(skate, [-2.6, 8.3, 2.65], [6.3, 1, 0.54], "#171616", 0.22);
+    block(skate, [-1.2, 8.3, 3], [1.35, 0.74, 0.3], "#969497", 0.1);
+    for (let i = 0; i < 4; i++)
+      block(skate, [i * 0.85, 7.2 - i * 0.49, 1.5], [0.35, 0.4, 2.2], "#222026", 0.15).rotation.z = 0.44;
+    for (const dx of [-4.65, -1.55, 1.55, 4.65]) wheel(skate, dx, 0, 1.15, tire);
   }
   const helmet = group(pegwall, "Skate helmet", [8, 8.7, 4.25]);
-  oval(helmet, [0, 0, 0], [6.1, 4.3, 3.9], "#566c63");
+  oval(helmet, [0, 0, 0], [6.1, 4.8, 3.9], "#242322");
   block(helmet, [0, -2.6, 0.7], [8.2, 1.3, 6.1], graphite, 0.58);
-  for (const x of [-2.45, 0, 2.45]) oval(helmet, [x, 0.4, x ? 3.52 : 3.83], [0.45, 1.65, 0.31], graphite);
+  for (const x of [-3.6, -1.2, 1.2, 3.6])
+    oval(helmet, [x, 0.4, 3.88 - x * x * 0.06], [0.65, 2.55, 0.46], "#080809").rotation.z = -x * 0.12;
   const pads = group(pegwall, "Knee and wrist pads", [23, 8.4, 2.55]);
   for (const x of [-2.75, 2.75]) for (const y of [-3.1, 3.1]) {
     block(pads, [x, y, 0], [4.6, 5.5, 1.9], "#777c75", 0.83);
     oval(pads, [x, y, 1], [1.85, 2.1, 1.18], graphite);
   }
-  const spares = group(pegwall, "Spare inline wheels and skate tool", [-22, -9.3, 2.85]);
-  for (const x of [-4.8, -1.6, 1.6, 4.8]) wheel(spares, x, 0, 0, "#b88255");
-  block(spares, [12, 0, 0], [1.05, 5.3, 0.9], graphite, 0.35);
-  block(spares, [12, 2.15, 0], [4.8, 1, 0.9], graphite, 0.35);
 
-  const wardrobe = group(storage, "Light wood clothes wardrobe", [278.8, 0.15, 514.5]);
-  block(wardrobe, [0, 1.6, 0], [18.5, 3.2, 101], "#ac8b65");
-  block(wardrobe, [0, 22.1, 0], [21, 38, 103.5], "#ddc29a", 0.45);
-  // The cutaway looks onto the flat back (+X), not the door side.
+  const wardrobe = group(storage, "White flat-front wardrobe", [278.8, 0.15, 514.5]);
+  block(wardrobe, [0, 1, 0], [18.5, 2, 101], "#c8c3b9");
+  block(wardrobe, [0, 22, 0], [21, 40, 103.5], "#b9b6ae");
   for (const z of [-41.2, -20.6, 0, 20.6, 41.2]) {
-    block(wardrobe, [10.55, 22.1, z], [0.85, 37.4, 20.4], "#e7d2af", 0.23).name = "Wardrobe back panel";
+    block(wardrobe, [-10.95, 22, z], [0.9, 39.8, 20.35], "#fffefa", 0.08);
+    const handleZ = z + (z === -41.2 || z === 0 ? 8.5 : -8.5);
+    for (const y of [16, 24]) block(wardrobe, [-11.8, y, handleZ], [0.9, 0.4, 0.4], graphite);
+    block(wardrobe, [-12.2, 20, handleZ], [0.45, 8.5, 0.45], graphite, 0.18);
   }
-  block(wardrobe, [0.3, 41.35, 0], [21.75, 0.95, 104], "#eed9b7", 0.28);
+  block(wardrobe, [-0.4, 42.35, 0], [21.8, 0.7, 104], offWhite);
 
   // The door opens into Storage from the hallway beside the stairs.
   const doorway = group(storage, "Storage doorway to staircase hallway", [239.5, 0.15, 459.5]);
@@ -360,12 +375,14 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
   }
 
   const dining = group(parent, "Oval dining table and four chairs", [132, 0.15, 284]);
+  addLivingDetails(parent, { group, block, cylinder, mesh, lamp }, glass);
   for (const z of [-22, 22]) {
     block(dining, [0, 8, z], [8.5, 16, 4.8], walnut, 0.52);
     block(dining, [0, 1.5, z], [23.8, 3, 5.8], walnut, 0.48);
   }
   const tabletop = cylinder(dining, 0, 0, 1, 2.75, "#bb8657", 15.7);
   tabletop.scale.set(29.5, 1, 42);
+  tabletop.material = oakTop();
   // Keep the kitchen-side aisle clear, with the loose chair at the screen-left end.
   for (const [x, z] of [[-34.5, -21], [-34.5, 21], [0, 47.5], [0, -47.5]]) {
     const seat = group(dining, "Dining chair", [x, 0, z]);
@@ -379,8 +396,8 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
 
   // Increasing plan Z moves the wall feature left in the fixed isometric view.
   const feature = group(parent, "Fireplace wall without a fireplace", [0, 0, 154]);
-  block(feature, [72.2, 17.6, 0], [4.3, 35.2, 57], "#eee1cb", 0.37);
-  const bookcase = group(feature, "Small bookshelf", [79.75, 0.15, 0]);
+  block(feature, [71, 24, 0], [2, 48, 57], "#eee1cb", 0.16);
+  const bookcase = group(feature, "Small bookshelf", [77, 0.15, 0]);
   block(bookcase, [-4.5, 7.8, 0], [1, 15.6, 32], walnut);
   for (const z of [-15.4, 15.4]) block(bookcase, [0, 7.8, z], [9.5, 15.6, 1.3], oak);
   for (const y of [1.2, 7.9, 15.1]) block(bookcase, [0, y, 0], [10, 1.0, 32], oak);
@@ -390,14 +407,13 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
       block(bookcase, [0.3, y + height / 2, -11 + i * 3.3], [6.9, height, 2.45], ["#9f6b55", "#d0b38b", "#6e8178", "#866877"][i % 4]);
     }
   }
-  const painting = group(feature, "Painting above the bookshelf", [75, 24, 0]);
-  block(painting, [0, 0, 0], [1.3, 13.4, 21.4], walnut, 0.36);
-  block(painting, [0.73, 0, 0], [0.25, 11.7, 19.6], "#e7d4b3");
-  block(painting, [0.9, 0, 0], [0.16, 9.1, 16.5], "#8a9b91");
-  oval(painting, [1.02, 1.95, 4.1], [0.08, 1.8, 1.8], "#ddba7e");
-  for (const [z, y, angle] of [[-3.9, -1.7, -0.24], [3.4, -2.35, 0.23]]) {
-    block(painting, [1.02, y, z], [0.1, 2.55, 7.5], "#69765c").rotation.x = angle;
+  function framedPrint(frame: THREE.Group, file: string, width: number, height: number) {
+    block(frame, [0, 0, 0], [1, height + 3.2, width + 3.2], "#2e2724", 0.12);
+    block(frame, [0.5, 0, 0], [0.12, height + 2.3, width + 2.3], "#fff8ec");
+    printSurface(frame, `paintings/${file}`, width, height, [0.6, 0, 0]);
   }
+  framedPrint(group(feature, "Painting above the bookshelf", [72.5, 25.5, 0]), "arch", 9, 13.5);
+  framedPrint(group(parent, "Painting above the cupboard", [70.5, 29, 195]), "sunset", 18, 12);
 
   const monstera = group(parent, "Potted monstera beside the bookshelf", [89, 0.15, 121]);
   cylinder(monstera, 0, 0, 6.5, 7.5, "#bb8b6a", 0, 5);

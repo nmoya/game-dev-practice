@@ -13,7 +13,15 @@ make dev
 
 Open the URL Vite prints in a WebGL 2 browser. The green `[mouse-alone]` prompt identifies the shell. First entry fetches the pinned tools and runs `npm ci`; subsequent entries reuse the install until the manifests change.
 
-Choose **Start game**. Move with WASD, hold Shift to sprint, jump with Space. Move the mouse to look around (drag if pointer lock is unavailable), scroll to zoom, and press Esc to pause. Follow the arrow and press E near the cheese. **View house** shows all four levels; the stairs connect the entrance, living floor, bedroom floor and roof. Walk straight onto a flight or the folded quilt to climb automatically.
+Choose **Start game**. Move with WASD, hold Shift to sprint, jump with Space. Move the mouse to look around (drag if pointer lock is unavailable), scroll to zoom, and press Esc to pause. Follow the arrow, press Space while moving toward the bed at its foot, then press E near the cheese. **View house** shows all four levels; the stairs connect the entrance, living floor, bedroom floor and roof. Walk straight onto a flight to climb automatically.
+
+## House review (local development)
+
+Choose **Review house** from the start or pause menu. Use 1–4 to isolate the entrance, living floor, bedroom floor or roof. Drag to look, scroll toward or away from the cursor, fly with WASD, use Q/E to descend/ascend and hold Shift for speed. **Reset view** returns to the selected floor’s overhead view.
+
+Click a surface, choose Add, Move, Remove, Modify or General, describe the change and **Save note**. For moves, pin the object and describe its destination, or reference a second pin. Click a numbered pin to edit or delete it. Select a row under **Notes** to return to its camera view.
+
+Notes stay in memory until **Finish review** or Esc (inside the note dialog, Esc cancels the edit). Finish before reloading. The dev server writes `reviews/<timestamp>-<id>/notes.json` and marked JPEGs. Each note includes the room when identifiable, mesh path, world and floor-local coordinates, surface normal and camera pose. Reviews are git-ignored. Ask the coding agent to “apply the latest review” to make the changes.
 
 ## Commands
 

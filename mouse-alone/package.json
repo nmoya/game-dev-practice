@@ -2,7 +2,9 @@
   "name": "mouse-alone",
   "private": true,
   "type": "module",
-  "engines": { "node": "24.x" },
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "vite",
     "preview": "vite preview",
@@ -15,6 +17,7 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "@types/three": "0.187.0",
     "eslint": "^9.39.0",
     "prettier": "^3.6.0",

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { tiles } from "./interior-finishes.ts";
 
 export function layThirdFloorParquet(level: THREE.Group) {
   const plankLength = 5; // Each rectangular board is five widths long.
@@ -46,7 +47,9 @@ export function layThirdFloorParquet(level: THREE.Group) {
   map.needsUpdate = true;
   const material = new THREE.MeshStandardMaterial({ map, roughness: 0.65 });
 
-  for (const name of ["Living room", "Kitchen", "Storage", "Hallway", "Japanese Bathroom"]) {
+  const bathroom = level.getObjectByName("Japanese Bathroom");
+  if (bathroom instanceof THREE.Mesh) bathroom.material = tiles("#222426", "#777671", 1, 1);
+  for (const name of ["Living room", "Kitchen", "Storage", "Hallway"]) {
     const surface = level.getObjectByName(name);
     if (surface instanceof THREE.Mesh) surface.material = material;
   }

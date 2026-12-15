@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { addCurledCat } from "./sleeping-cat-model.ts";
 import { addIndoorAc } from "./indoor-ac.ts";
+import { printSurface, trainMatrix } from "./interior-finishes.ts";
 
 type MeshFactory = (group: THREE.Group, geometry: THREE.BufferGeometry, color: string) => THREE.Mesh;
 type Point = [x: number, y: number, z: number];
@@ -136,10 +137,7 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
   frame.rotation.z = 0.2;
   box(frame, [0, 5.4, 0], [1.5, 11, 16], darkWood, 0.18);
   box(frame, [0.85, 5.4, 0], [0.2, 9.5, 14.5], "#dab581");
-  box(frame, [1, 5.1, 0], [0.15, 8.2, 13.2], "#7d98a1");
-  for (const [z, y, color] of [[-3.1, 3.2, "#5e6966"], [2.4, 2.7, "#465956"]] as const) {
-    box(frame, [1.13, y, z], [0.08, 3.1, 4.4], color).rotation.x = z < 0 ? 0.32 : -0.2;
-  }
+  printSurface(frame, "paintings/storm", 13, 9.1, [1, 5.4, 0]);
 
   const skiPainting = group(office, "Framed skiers painting above the sideboard", [70.52, 33.12, sideboard.position.z], Math.PI / 2);
   box(skiPainting, [0, 0, 0.1], [13.9, 18.85, 0.48], "#eee7da", 0.08);
@@ -192,8 +190,10 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
   skiers.receiveShadow = true;
   skiPainting.add(skiers);
 
-  const lounge = group(office, "Cream swivel lounge chair", [105, 0, 82], Math.PI / 2 - 0.26);
-  const chair = group(office, "Task chair", [128, 0, 169], Math.PI / 2 + 0.13);
+  const media = group(office, "TV on walnut console", [169, 0, 61.5]);
+  const lounge = group(office, "Cream swivel lounge chair", [104, 0, 76]);
+  lounge.lookAt(media.position);
+  const chair = group(office, "Task chair", [128, 0, 142], Math.PI / 2 + 0.13);
   function swivelBase(seat: THREE.Group, radius: number, casters: boolean) {
     cylinder(seat, [0, 4, 0], 1.65, 6.2, casters ? "#77787a" : darkWood);
     for (let i = 0; i < 5; i++) {
@@ -215,7 +215,11 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
     box(lounge, [x, 15.3, -0.9], [3.4, 1.6, 16.2], piping, 0.7);
   }
 
-  const media = group(office, "TV on walnut console", [169, 0, 61.5]);
+  const board = group(office, "Train departures", [155, 0, 43], -0.32);
+  board.scale.setScalar(0.5);
+  box(board, [0, 7.5, 0], [15, 15, 1.5], "#101010", 0.35);
+  box(board, [0, 0.4, 0], [13, 0.8, 4], steel, 0.25);
+  part(board, new THREE.PlaneGeometry(13.6, 13.6), steel, [0, 7.5, 0.77]).material = trainMatrix();
   const ac = group(office, "Air conditioner above the TV", [173.9, 37.5, media.position.z], Math.PI);
   addIndoorAc(ac, box, "left-office");
   box(media, [0, 1, 0], [10, 2, 32], darkWood);
@@ -236,9 +240,10 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
   cylinder(floorLamp, [0, 26.4, 0], 3.2, 7.6, "#f5d795", 5.9);
   cylinder(floorLamp, [0, 22.55, 0], 6, 0.25, "#cfaa65");
   cylinder(floorLamp, [0, 30.25, 0], 3.3, 0.25, "#f3e3b2");
-  const purifier = group(office, "Air purifier", [77, 0, 107]);
-  box(purifier, [0, 4.8, 0], [6.8, 9.6, 7.8], "#e7d9c2", 0.9);
-  box(purifier, [0, 9.6, 0], [4.7, 0.25, 5.8], steel, 0.1);
+  const radiator = group(office, "White window radiator", [123, 0, 42]);
+  for (const y of [2, 9]) box(radiator, [0, y, 0], [50, 1.4, 2], "#ece8df", 0.4);
+  for (let i = -12; i <= 12; i++)
+    box(radiator, [i * 2, 5.5, 0], [1.6, 9.8, 4], "#ffffff", 0.55);
 
   swivelBase(chair, 9.5, true);
   box(chair, [0, 8.6, 0], [16, 3.8, 15.2], "#474345", 1.7);
@@ -251,15 +256,46 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
     box(chair, [x, 14.4, 0], [2.7, 1.1, 9], "#565054", 0.5);
   }
 
-  const desk = group(office, "Walnut workstation", [158, 0, 172]);
+  const desk = group(office, "Walnut workstation", [158, 0, 145]);
   for (const z of [-51, 51]) {
     for (const x of [-14.7, 14.7]) box(desk, [x, 8, z], [2, 16, 2], steel, 0.25);
     box(desk, [0, 2, z], [29.5, 1.9, 1.9], steel);
   }
   box(desk, [0, 16, 0], [34, 2.2, 113], walnut, 0.45);
   box(desk, [-16.95, 16.7, 0], [0.15, 0.45, 111.8], edge);
-  box(desk, [4.8, 18.7, 43.5], [21, 1.6, 17.8], walnut, 0.3);
-  for (const z of [38, 49]) box(desk, [4.8, 17.45, z], [18, 0.8, 1.5], steel);
+  const rack = group(desk, "Clamp-on metal shelves", [10, 17.1, 38]);
+  for (const z of [-11, 11]) {
+    box(rack, [6, 7, z], [0.85, 16, 0.85], steel);
+    box(rack, [6, 0.25, z], [3, 0.5, 2], steel);
+  }
+  for (const y of [7, 15]) {
+    box(rack, [0, y, 0], [13, 0.6, 25], "#787f83", 0.18);
+    box(rack, [6, y + 0.7, 0], [0.6, 1.2, 25], steel);
+  }
+  plant(rack, [-1, 15.3, 3], 0.82);
+
+  const pc = group(desk, "Desktop computer", [-7, 0, -42]);
+  box(pc, [0, 6.6, 0], [14, 13.2, 7.2], "#222429", 0.45);
+  box(pc, [0, 6.6, 3.62], [12.4, 11.6, 0.15], "#414650", 0.06);
+  for (const y of [3.5, 8.6]) {
+    cylinder(pc, [-7.1, y, 0], 2.3, 0.35, steel).rotation.z = Math.PI / 2;
+    part(pc, new THREE.TorusGeometry(2, 0.16, 6, 24), "#76bbb9", [-7.32, y, 0]).rotation.y = Math.PI / 2;
+  }
+  box(pc, [-7.1, 12, 0], [0.35, 0.4, 1.7], "#96e1de");
+
+  const post = group(office, "Tiered sisal scratching post", [167, 0, 83]);
+  box(post, [0, 0.6, 0], [16, 1.2, 10], "#997656", 0.5);
+  cylinder(post, [0, 15, 0], 1.65, 28, "#c19a67");
+  for (let i = 0; i < 38; i++)
+    cylinder(post, [0, 1.5 + i * 0.72, 0], 1.78, 0.48, "#dab885");
+  // Spiral around the post to the desktop, then jump back to the upper perches.
+  for (const [x, y, z] of [
+    [-6, 4, 2], [-5, 7.2, -3], [1, 10.4, -3], [5.5, 13.6, 1],
+    [2, 20.5, 3], [-4, 23.7, 3], [-5, 26.9, -3], [2, 30.1, -1],
+  ]) {
+    box(post, [x, y - 0.5, z], [y > 30 ? 9 : 6, 1, y > 30 ? 9 : 5], "#dbbea0", 0.4);
+    if (y < 30) box(post, [x / 2, y - 0.75, z / 2], [Math.abs(x), 0.5, 1], walnut);
+  }
 
   const screen = group(desk, "Code monitor", [8, 17.1, 3], 0.11);
   const screenWidth = 28;
@@ -278,9 +314,18 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
   }
   box(desk, [-8.8, 17.22, 19.5], [10.5, 0.24, 11], "#423e40", 0.1);
   ellipsoid(desk, [-8, 17.85, 19.5], [2.75, 0.95, 2], steel);
-  const headphones = group(desk, "Headphones", [-7.8, 17.9, 27], 0.2);
-  part(headphones, new THREE.TorusGeometry(2.6, 0.39, 6, 16, Math.PI), steel, [0, 0, 0]).rotation.x = -Math.PI / 2;
-  for (const x of [-2.5, 2.5]) box(headphones, [x, 0, 0.2], [1.25, 1.15, 2.4], "#49454a", 0.45);
+  const headphones = group(desk, "Wireless over-ear headphones", [-6, 18.3, 28], 0.2);
+  part(headphones, new THREE.TorusGeometry(2.85, 0.5, 10, 32, Math.PI), steel, [0, 0, 0]).rotation.x = -Math.PI / 2;
+  for (const side of [-1, 1]) {
+    box(headphones, [side * 2.85, 0, 0.85], [0.55, 0.64, 2], "#939496", 0.2);
+    const cup = group(headphones, "Padded earcup", [side * 2.6, 0, 2]);
+    cylinder(cup, [0, 0, 0], 1.2, 1.2, steel).scale.z = 1.25;
+    const pad = part(cup, new THREE.TorusGeometry(0.91, 0.35, 10, 24), "#141418", [0, -0.85, 0]);
+    pad.rotation.x = Math.PI / 2;
+    pad.scale.y = 1.3;
+    ellipsoid(cup, [0, 0.55, 0], [1.17, 0.32, 1.47], "#535459");
+  }
+  box(headphones, [2.6, 0.87, 2], [0.4, 0.08, 0.14], "#64e8dc");
 
   const catBed = group(desk, "Oval cat bed", [-3, 17.1, -41]);
   ellipsoid(catBed, [0, 1.8, 0], [7, 1.8, 8.8], "#9e6843");
@@ -291,7 +336,6 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
 
   addCurledCat(catBed, mesh, 3.65, "black");
 
-  plant(desk, [5.5, 19.5, 43.5], 0.9);
   cylinder(desk, [-10.8, 20.1, 34], 1.3, 6, "#a89a87");
   cylinder(desk, [-10.8, 23.2, 34], 1.05, 0.65, steel);
   box(desk, [-7.3, 17.55, 47.8], [7, 0.9, 8], "#e4d7b8", 0.18).rotation.y = 0.2;

@@ -1,0 +1,135 @@
+#review-launch {
+  position: absolute;
+  right: 24px;
+  top: 24px;
+  border: 1px solid #fff4d949;
+}
+#review-launch,
+#review header > div,
+#review output,
+#entries,
+#review dialog {
+  background: #281e1af5;
+  color: #fff4d9;
+  font-size: 14px;
+  box-shadow: 0 5px 25px #21141235;
+}
+#review {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+body:has(#review:not([hidden])) canvas {
+  cursor: crosshair;
+}
+#review header,
+#review form div,
+#review header > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#review header {
+  position: relative;
+  z-index: 1;
+  margin: 16px;
+}
+#review header > div,
+#entries,
+#review dialog,
+#review button {
+  pointer-events: auto;
+  border-radius: 14px;
+  padding: 8px;
+}
+#review strong {
+  font:
+    bold 20px Georgia,
+    serif;
+  margin: 0 10px;
+}
+#review button,
+#review select,
+#review textarea {
+  font: 600 14px system-ui;
+  padding: 10px 14px;
+  background: #493a32;
+  color: #fff4d9;
+  border: 0;
+  border-radius: 9px;
+}
+#review select {
+  cursor: pointer;
+}
+#review button:hover,
+#review-launch:hover {
+  filter: brightness(1.25);
+}
+#review .gold,
+#pins button {
+  background: #ffca68;
+  color: #281e1a;
+}
+#pins button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #281e1a;
+  box-shadow: 0 2px 6px #0006;
+}
+#entries {
+  position: absolute;
+  top: 84px;
+  right: 16px;
+  width: 280px;
+  max-height: 65vh;
+  padding: 14px;
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+}
+#entries button {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+#review output {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 95%;
+  padding: 12px 20px;
+  border-radius: 25px;
+}
+#review dialog {
+  width: 390px;
+  border: 1px solid #fff4d93d;
+  padding: 20px;
+}
+#review dialog::backdrop {
+  background: #1b100d66;
+}
+#review form {
+  display: grid;
+  gap: 14px;
+}
+#review img {
+  width: 100%;
+  max-height: 30vh;
+  object-fit: contain;
+  border-radius: 8px;
+}
+#review textarea {
+  resize: vertical;
+  font-weight: 400;
+}
+#review #delete {
+  color: #ffac98;
+}

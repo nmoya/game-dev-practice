@@ -6,9 +6,15 @@
 
 `src/world/domus/` is a local copy of Domus's `src/example-home/`, `plan-geometry.ts`, `three-floor-model.ts` and model-only types from `floorplan-data.ts`. The generator builds meshes and textures in memory. `src/world/house.ts` rebases floor 3 to the origin and uses Domus's 245-unit exploded spacing for the overview only. `src/world/structure.ts` adapts each local drawing scale and offset to a shared world-space stairwell. It replaces the decorative stairs, splits structural slabs and ceilings around the opening, and cuts the same opening in the floor finishes. During play each flight rises 50 units in 32 steps; the entrance is at Y = −50, bedroom at 50 and roof at 100. Overview hides ceilings and spreads levels apart while physics stays paused.
 
+The entrance flight extends beyond the shared ceiling opening to meet the tile border at local Z = 235 (world Z = 463.85). The other two flights stay within the shaft.
+
 On floor 4, a full-height plaster wall separates Marilia's office (Right office in Domus) from the boiler room. Both rooms face the landing.
 
 On floor 3, +Y is up, X/Z are plan coordinates and initial forward is −Z. One unit is approximately 5 cm, based on the 16-unit dining table height. Spawn and goal are in `src/config/game.ts`. After refreshing the Domus snapshot, verify the level index, units, room names and collision tests.
+
+Floors 3 and 4 have waist-high white railings on the hall side of the stairs and full walls opposite. The storage window spans X = 228–266 and Y = 13–43; the bedroom window spans X = 163–196 and Y = 20–43. `structure.ts` supplies their sills and lintels. The raised bed leaves a passage under the frame. `atBedFoot` in `game.ts` defines where the HUD prompts a higher jump onto the bed. `interior-finishes.ts` draws wallpaper, bathroom tiles, wicker, speaker grille and tabletop grain on canvases in the browser and uses solid colors in headless tests.
+
+The framed prints and kitchen backsplash use WebP textures in `public/assets/`. To regenerate them, place the original `1.JPG`–`5.JPG`, `8.JPG`, `9.JPG` and `kitchen.png` in `reviews/refs/` and run `nix develop --command bash tools/paintings.sh`.
 
 ## Simulation
 

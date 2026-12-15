@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { game, rise, shaft } from '../config/game.ts';
+import { atBedFoot, game, rise, shaft } from '../config/game.ts';
 
 export function inStairs({ x, z }: Vector3) {
   return x >= shaft[0] && x <= shaft[2] && z >= shaft[1] && z <= shaft[3];
@@ -36,6 +36,7 @@ export function waypoint(pos: Vector3) {
     return guide('Bedroom', 229, 464);
   }
   if (x > 190 && Math.abs(z - game.goal[2]) > 5) return guide('Foot of bed', 192, game.goal[2]);
-  if (x > 162 && Math.abs(z - game.goal[2]) > 6) return guide('Quilt', 188, game.goal[2]);
+  if (atBedFoot(pos)) return guide('Space · Jump onto bed', game.goal[0], game.goal[2]);
+  if (y < rise + 5) return guide('Foot of bed', 166, game.goal[2]);
   return { name: 'Cheese', point: new Vector3(...game.goal) };
 }

@@ -4,7 +4,7 @@ import { layers as demoLayers, officeFurnitureProxies, studioWindowProxy, thirdF
 import { addOfficeFurniture } from "./left-office-furnishings.ts";
 import { addOfficeWindows } from "./office-windows.ts";
 import { addStudioFurniture } from "./right-office-studio-furnishings.ts";
-import { addEntranceFurnishings, addRoofFurnishings, addUpperFloorFurnishings } from "./entrance-upper-floor-and-roof-furnishings.ts";
+import { addEntranceFurnishings, addRoofFurnishings, addUpperFloorFurnishings, trackLight } from "./entrance-upper-floor-and-roof-furnishings.ts";
 import { addThirdFloorFurnishings } from "./third-floor-furnishings.ts";
 import { layThirdFloorParquet } from "./third-floor-herringbone-parquet.ts";
 import { layFourthFloorBoards } from "./fourth-floor-oak-boards.ts";
@@ -42,6 +42,18 @@ function decorate(index: number, level: THREE.Group, fixtures: THREE.Group, tool
   const furnishings = new THREE.Group();
   furnishings.name = "Furnishings";
   level.add(furnishings);
+  function flushLight(room: string, x: number, z: number) {
+    const fixture = new THREE.Group();
+    fixture.name = `${room} ceiling light`;
+    const scale = 1 / level.scale.y;
+    fixture.scale.setScalar(scale);
+    fixture.position.set(x, 48 * scale, z);
+    furnishings.add(fixture);
+    cylinder(fixture, 0, 0, 3.6, 0.8, "#58534d", -0.8);
+    const shade = cylinder(fixture, 0, 0, 3.35, 1.15, "#fff5db", -1.95, 3);
+    shade.material = new THREE.MeshBasicMaterial({ color: "#fff5db" });
+    lamp(fixture, 0, 0, -2.35);
+  }
   if (index === 0) {
     addEntranceFurnishings(furnishings, tools);
     const room = demoFloors[index].rooms[0];
@@ -57,23 +69,26 @@ function decorate(index: number, level: THREE.Group, fixtures: THREE.Group, tool
     for (let step = 0; step < steps; step++) {
       box(staircase, [110, start + step * depth, 180, start + (step + 1) * depth], (steps - step) * 2.5, wood);
     }
-    lamp(level, 77, 232, 31);
+    flushLight("Entrance", 96, 262);
   } else if (index === 1) {
     layThirdFloorParquet(level);
     addThirdFloorFurnishings(furnishings, tools);
+    trackLight(furnishings, tools, 257, 174);
+    flushLight("Storage", 241, 511);
+    flushLight("Hallway", 232, 389);
     for (let step = 0; step < 8; step++) {
       const z = 322 + step * 12;
       box(fixtures, [255, z, 289, z + 12], (8 - step) * 1.7, wood);
     }
     plant(furnishings, 85, 47);
     plant(furnishings, 273, 52);
-    lamp(level, 130, 280, 52);
     lamp(level, 148, 472, 45);
   } else if (index === 2) {
     layFourthFloorBoards(level);
     addOfficeWindows(fixtures, tools);
     addOfficeFurniture(furnishings, mesh);
     addStudioFurniture(furnishings, tools);
+    trackLight(furnishings, tools, 233, 126, 0.65);
     addUpperFloorFurnishings(furnishings, tools);
     box(fixtures, [66, 555, 160, 581], 2, "#a96c57");
     box(fixtures, [199, 555, 294, 581], 2, "#a96c57");
@@ -82,10 +97,11 @@ function decorate(index: number, level: THREE.Group, fixtures: THREE.Group, tool
       box(fixtures, [248, z, 289, z + 12], (8 - step) * 1.7, wood);
     }
     // Higher plan Z is left of the wardrobe in the isometric view.
-    plant(furnishings, 277, 536, 0.95);
+    plant(furnishings, 261, 531, 0.95);
     lamp(level, 99, 69, 28);
     lamp(level, 161, 165, 42);
-    lamp(level, 145, 474, 34);
+    flushLight("Boiler room", 270, 272);
+    flushLight("Toilet", 99, 270);
   } else {
     dressRoofTerrace(level, fixtures, tools);
     addRoofFurnishings(furnishings, tools);

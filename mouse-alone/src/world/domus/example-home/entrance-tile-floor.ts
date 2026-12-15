@@ -24,7 +24,7 @@ export function tileEntrance(surface: THREE.Mesh, outline: string, tools: ModelT
   map.needsUpdate = true;
   surface.material = new THREE.MeshStandardMaterial({ map, roughness: 0.86 });
 
-  // Follow the actual room edges, including the diagonal beside the stairs.
+  // Follow the actual room edges up to the first riser.
   const vertices = roomVertices(outline).map(([x, z]) => new THREE.Vector2(x, z));
   const edgeNormals = vertices.map((point, index) => {
     const edge = vertices[(index + 1) % vertices.length].clone().sub(point);

@@ -10,6 +10,47 @@ beforeAll(async () => {
   await R.init();
 });
 
+test('the split AC sleeve admits the mouse from the roof', () => {
+  const { root, levels } = house();
+  const start = levels[3].localToWorld(new Vector3(307, 0, 12));
+  const { move, world } = physics(root, start);
+  let p = start;
+  for (let i = 0; i < 21; i++) p = move(new Vector3(-1, 0, 0), false, false);
+  const local = levels[3].worldToLocal(p);
+  expect(local.x).toBeLessThan(300);
+  expect(local.y).toBeLessThan(1);
+  expect(local.y).toBeGreaterThan(-1);
+  world.free();
+});
+
+test('jump up the scratching post via the desktop', () => {
+  const { root, levels } = house();
+  const office = levels[2];
+  let p = office.localToWorld(new Vector3(155, 1, 85));
+  const { move, world } = physics(root, p);
+  for (let i = 0; i < 20; i++) p = move(new Vector3(), false, false);
+  for (const [x, z, height] of [
+    [161, 85, 4],
+    [162, 80, 7.2],
+    [168, 80, 10.4],
+    [172, 84, 13.6],
+    [172, 91, 17.1],
+    [169, 86, 20.5],
+    [163, 86, 23.7],
+    [162, 80, 26.9],
+    [169, 82, 30.1],
+  ]) {
+    const target = office.localToWorld(new Vector3(x, height + 0.65, z));
+    for (let i = 0; i < 36; i++) {
+      const direction = target.clone().sub(p);
+      direction.y = 0;
+      p = move(direction.clampLength(0, i < 5 ? 0 : 1), false, i === 0);
+    }
+    expect(p.distanceTo(target), `at ${p.toArray()} heading for ${target.toArray()}`).toBeLessThan(1);
+  }
+  world.free();
+});
+
 test('a jump rises above three plan units and lands back on the parquet', () => {
   const { move, world } = physics(house().root);
   const still = new Vector3();
@@ -67,7 +108,7 @@ test("the boiler room and Marilia's office share a full-height wall", () => {
   world.free();
 });
 
-test('walk all three flights up and down and climb onto the bed without jumping', () => {
+test('walk all three flights up and down and jump onto the bed from its foot', () => {
   const { move, world } = physics(house().root);
   let p = new Vector3(...game.spawn);
   const waypoints = [
@@ -75,7 +116,7 @@ test('walk all three flights up and down and climb onto the bed without jumping'
     [230, 374, 0],
     [230, 355, 0],
     [272, 355, 0],
-    [272, 444, -50],
+    [272, 472, -50], // Tiled landing beyond the longer entrance flight.
     [272, 355, 0],
     [230, 355, 0],
     [230, 444, 0],
@@ -99,7 +140,7 @@ test('walk all three flights up and down and climb onto the bed without jumping'
       const d = target.clone().sub(p);
       d.y = 0;
       if (d.length() < 0.5) break;
-      p = move(d.normalize(), false, false);
+      p = move(d.normalize(), false, x === 125 && waypoint(p).name.startsWith('Space'));
     }
     expect(p.distanceTo(target), `at ${p.toArray()} heading for ${target.toArray()}`).toBeLessThan(1.2);
   }
@@ -111,9 +152,10 @@ test.each([true, false])('following the HUD reaches the cheese (sprint=%s)', (sp
   let p = new Vector3(...game.spawn);
   const cheese = new Vector3(...game.goal);
   for (let i = 0; i < 1800 && p.distanceTo(cheese) > game.reach; i++) {
-    const d = waypoint(p).point.sub(p);
+    const { name, point } = waypoint(p);
+    const d = point.sub(p);
     d.y = 0;
-    p = move(d.normalize(), sprint, false);
+    p = move(d.normalize(), sprint, name.startsWith('Space'));
   }
   expect(p.distanceTo(cheese), p.toArray().join(',')).toBeLessThan(game.reach);
   world.free();

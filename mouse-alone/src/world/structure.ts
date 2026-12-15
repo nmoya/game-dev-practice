@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { Box } from './domus/floorplan-data.ts';
 import { rise, shaft } from '../config/game.ts';
+import { entranceLanding } from './domus/example-home/room-layout.ts';
 
 const plaster = 0xe3c9aa;
 const ceiling = rise - 2;
@@ -84,7 +85,9 @@ const infill: [Box, number][][] = [
   ],
   [
     [[66, 81, 294, 87], 35.9],
+    [[81, 568, 129, 574], 36],
     [[146, 568, 189, 574], 36],
+    [[228, 568, 266, 574], 43],
     [[204, 342, 210, 406], 36],
     [[212, 316, 236, 322], 35],
     [[227, 457, 252, 462], 35],
@@ -100,7 +103,7 @@ const infill: [Box, number][][] = [
     [[199, 393, 205, 401], 0],
     [[158, 550, 163, 581], 0],
     [[196, 550, 201, 581], 0],
-    [[163, 576, 196, 581], 0],
+    [[163, 576, 196, 581], 43],
   ],
 ];
 function enclose(level: T.Group, index: number) {
@@ -123,12 +126,40 @@ function enclose(level: T.Group, index: number) {
     const base = y - h / 2;
     part.scale.y = (height - base) / h;
     part.position.y = (height + base) / 2;
-    part.material = new T.MeshStandardMaterial({ color: plaster });
+    const fireplaceWall = index === 1 && x === 67;
+    part.material = new T.MeshStandardMaterial({ color: fireplaceWall ? 0xeee1cb : plaster });
   }
   for (const [bounds, base] of infill[index]) {
     block(level, bounds, base, height, plaster);
   }
-  if (index === 2) block(level, [86, 29, 159, 35], 0, 7, plaster); // Office window sill
+  if (index === 1) {
+    block(level, [81, 568, 129, 574], 0, 13, plaster);
+    block(level, [228, 568, 266, 574], 0, 13, plaster);
+  }
+  if (index === 2) {
+    block(level, [86, 29, 159, 35], 0, 7, plaster);
+    block(level, [163, 576, 196, 581], 0, 20, plaster);
+    // Pitched wall returns on either side of the window recess.
+    const pitch = new T.Shape();
+    pitch.moveTo(0, 12);
+    pitch.lineTo(34, height);
+    pitch.lineTo(0, height);
+    pitch.closePath();
+    for (const [left, right] of [
+      [70, 158],
+      [201, 275],
+    ]) {
+      const slope = new T.Mesh(
+        new T.ExtrudeGeometry(pitch, { depth: right - left, bevelEnabled: false }),
+        new T.MeshStandardMaterial({ color: plaster }),
+      );
+      slope.rotation.y = Math.PI / 2;
+      slope.position.set(left, 0, 550);
+      slope.receiveShadow = true;
+      slope.name = 'Sloped bedroom wall';
+      level.add(slope);
+    }
+  }
   const lid = new T.Group();
   lid.name = 'Ceiling';
   level.add(lid);
@@ -141,8 +172,9 @@ function enclose(level: T.Group, index: number) {
   if (index === 0) block(lid, [49, 171, 103, 318], height, (rise - 1) / level.scale.y, 0xfff3de);
 }
 
-function flight(level: T.Group) {
-  const [x, z, r, b] = opening(level);
+function flight(level: T.Group, fenced: boolean) {
+  const [x, z, r, back] = opening(level);
+  const b = fenced ? back : entranceLanding;
   const count = 32,
     run = (b - z) / count,
     step = rise / count / level.scale.y;
@@ -156,12 +188,27 @@ function flight(level: T.Group) {
     block(stairs, [x, end - 0.18, r, end], top - 0.09, top + 0.01, 0xe3b678);
   }
   // Guard the long edges while leaving both landings open.
-  for (const side of [x, r])
-    block(level, [side - 0.35, z, side + 0.35, b], 0, ceiling / level.scale.y, plaster);
+  for (const side of [x, r]) {
+    if (!fenced || side === r) {
+      block(level, [side - 0.35, z, side + 0.35, b], 0, ceiling / level.scale.y, plaster);
+      continue;
+    }
+    const fence = new T.Group();
+    fence.name = 'White wooden stair fence';
+    level.add(fence);
+    const white = 0xfffaf0;
+    const spacing = (b - z) / 16;
+    for (let i = 0; i <= 16; i++) {
+      const center = z + spacing * i;
+      const half = i % 8 === 0 ? 0.9 : 0.55;
+      block(fence, [side - half, center - half, side + half, center + half], 0, 18, white);
+    }
+    for (const y of [0, 17]) block(fence, [side - 1, z, side + 1, b], y, y + 2, white);
+  }
 }
 
 export function connect(levels: T.Group[]) {
-  const [entrance, living, upper, roof] = levels;
+  const [entrance, living, , roof] = levels;
   entrance.position.set(199, -rise, 344);
   roof.position.set(55, 2 * rise, 134);
   // Slide the glazed doors apart so the hall is accessible from the lounge.
@@ -171,12 +218,7 @@ export function connect(levels: T.Group[]) {
     if (i > 0) cutFloor(level, i);
     if (i < 3) {
       enclose(level, i);
-      flight(level);
+      flight(level, i > 0);
     }
   });
-  // Folded quilt at the foot of the double bed, in bedroom-local coordinates.
-  for (let i = 0; i < 10; i++) {
-    const x = 161 + i * 2.5;
-    block(upper, [x, 473, x + 2.5, 486], 0, (10 - i) * 1.45, i % 2 ? 0xb78674 : 0xcca194);
-  }
 }

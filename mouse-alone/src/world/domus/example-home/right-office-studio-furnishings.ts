@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { addCurledCat } from "./sleeping-cat-model.ts";
 import { addIndoorAc } from "./indoor-ac.ts";
+import { printSurface } from "./interior-finishes.ts";
 import type { ModelTools } from "../three-floor-model.ts";
 
 type Point = [x: number, y: number, z: number];
@@ -33,11 +34,14 @@ export function addStudioFurniture(parent: THREE.Group, tools: ModelTools) {
   const office = group(parent, "Right office furniture", [0, 0.15, 0]);
   // The window is at the far end of the photograph (low plan Z).
   const rug = group(office, "Woven runner", [237, 0, 158]);
-  block(rug, [0, 0.21, 0], [66, 0.42, 139], "#a58b64", 0.16);
+  const runner = mesh(rug, new THREE.CylinderGeometry(1, 1, 0.42, 80), "#a58b64");
+  runner.position.y = 0.21;
+  runner.scale.set(33, 1, 69.5);
   const threads: number[] = [];
   for (let z = -68; z <= 68; z += 1.35) {
-    threads.push(-32.8, 0.43, z, -32.8, 0.43, z + 0.27, 32.8, 0.43, z,
-      32.8, 0.43, z, -32.8, 0.43, z + 0.27, 32.8, 0.43, z + 0.27);
+    const x = 32.8 * Math.sqrt(1 - (z / 69) ** 2);
+    threads.push(-x, 0.43, z, -x, 0.43, z + 0.27, x, 0.43, z,
+      x, 0.43, z, -x, 0.43, z + 0.27, x, 0.43, z + 0.27);
   }
   const weave = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(threads, 3));
   weave.computeVertexNormals();
@@ -120,10 +124,24 @@ export function addStudioFurniture(parent: THREE.Group, tools: ModelTools) {
   }
 
   const cabinet = group(office, "Tall white cabinet", [278, 0, 53]);
-  block(cabinet, [0, 18, 0], [17.6, 36, 22], cream, 0.3);
+  block(cabinet, [8.3, 18, 0], [1, 36, 22], cream);
+  for (const z of [-10.5, 10.5]) block(cabinet, [0, 18, z], [17.6, 36, 1], cream);
+  const bindings = ["#845340", "#394f57", "#ab8248", "#577263", "#ded0b5", "#862f32", "#454355"];
+  for (let row = 0; row < 4; row++) {
+    const y = 0.6 + row * 8.8;
+    block(cabinet, [0, y, 0], [17.6, 1.2, 20], cream);
+    for (let i = 0; i < 10; i++) {
+      const height = 5 + ((i * 3 + row) % 5) * 0.52;
+      block(cabinet, [-4, y + 0.6 + height / 2, i * 1.95 - 8.8], [6.8, height, 1.84],
+        bindings[(row * 3 + i) % bindings.length], 0.09);
+    }
+  }
+  const glass = new THREE.MeshStandardMaterial({ color: "#c5e0ed", transparent: true, opacity: 0.22, depthWrite: false });
   block(cabinet, [0, 36.2, 0], [19, 0.8, 23.4], honey, 0.22);
   for (const z of [-5.2, 5.2]) {
-    block(cabinet, [-9, 18.2, z], [0.65, 32.4, 10], "#eae3d5", 0.2);
+    block(cabinet, [-9, 18, z], [0.4, 33, 10], cream).material = glass;
+    for (const y of [1, 35]) block(cabinet, [-9, y, z], [0.85, 2, 10], cream);
+    for (const offset of [-4.7, 4.7]) block(cabinet, [-9, 18, z + offset], [0.85, 32, 0.78], cream);
     block(cabinet, [-9.55, 17.2, z * 0.2], [0.8, 3.8, 0.6], charcoal);
   }
   const ac = group(office, "Air conditioner above the cabinet", [287.9, 40, cabinet.position.z]);
@@ -144,24 +162,37 @@ export function addStudioFurniture(parent: THREE.Group, tools: ModelTools) {
 
   const gallery = group(office, "Gallery wall and art shelves", [182.6, 0, 99]);
   const prints = [
-    [4, 15, 10, 10, "#9d8064"], [17, 15.5, 11, 9, "#937261"], [28, 14.8, 7, 7, "#b87f6e"],
-    [5.5, 6.5, 7, 7, "#787a63"], [16, 6.5, 8, 10, "#939282"], [29, 7.3, 8, 6, "#ab9277"],
+    [4, 26, 13, 9, "tulips"], [17, 27, 15, 14, "bouquet"], [31, 27, 15, 11, "mountain"],
+    [4, 10, 15, 11, "tree"], [18, 12, 11, 14, "village"], [31, 14, 7, 7, "mill"],
   ] as const;
-  for (const [z, y, h, w, color] of prints) {
+  for (const [z, y, h, w, file] of prints) {
     block(gallery, [0.2, y, z], [0.65, h, w], "#473729");
     block(gallery, [0.57, y, z], [0.14, h - 0.75, w - 0.75], "#efe1c9");
-    block(gallery, [0.67, y, z], [0.13, h * 0.68, w * 0.65], color);
-    for (const k of [-1, 0, 1]) {
-      block(gallery, [0.75, y + (k === 0 ? 1 : 0), z + k * 0.9], [0.08, h * 0.36, 0.8],
-        k === 0 ? "#dfc19b" : "#596354").rotation.x = k * 0.55;
-    }
+    printSurface(gallery, `paintings/${file}`, w - 2, h - 2, [0.7, y, z]);
   }
   for (const y of [11, 18]) {
     block(gallery, [2.4, y, -16.3], [5.7, 0.75, 12], walnut);
     for (let i = 0; i < 3; i++) cylinder(gallery, [3, y + 1.3, -20 + i * 3.2], 0.8, 1.85, i % 2 ? "#b6a48a" : charcoal);
   }
 
-  addPalm(office, [203, 0, 209], 1);
+  const supplies = group(office, "Watercolor shelves", [182, 0, 66]);
+  for (const y of [23, 32]) {
+    block(supplies, [3, y, 0], [6, 0.8, 24], honey, 0.16);
+    for (const z of [-9, 9]) block(supplies, [1.6, y - 1.6, z], [3, 2.4, 0.7], walnut);
+    cylinder(supplies, [3, y + 2, 8], 1.65, 3.2, cream, 1.3);
+    for (let i = -2; i <= 2; i++) {
+      const brush = group(supplies, "Brush", [3, y + 2, 8 + i * 0.35]);
+      brush.rotation.x = i * 0.17;
+      cylinder(brush, [0, 2.3, 0], 0.13, 4.6, walnut);
+      cylinder(brush, [0, 4.6, 0], 0.22, 0.9, "#bcbab2");
+      cylinder(brush, [0, 5.6, 0], 0.03, 1.1, charcoal, 0.22);
+    }
+    block(supplies, [3, y + 0.8, -3], [4.8, 0.8, 14], cream, 0.2);
+    bindings.forEach((pigment, i) => {
+      block(supplies, [3, y + 1.25, i * 1.9 - 8.7], [3.7, 0.25, 1.6], pigment, 0.12);
+    });
+  }
+  addPalm(office, [201, 0, 201], 1);
   addPalm(office, [277, 0, 82], 0.62);
   lamp(office, 249, 57, 34);
   lamp(office, 256, 150, 34);

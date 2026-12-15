@@ -1,8 +1,8 @@
 import R from '@dimforge/rapier3d-compat';
 import * as T from 'three';
-import { game, rise } from '../config/game.ts';
+import { atBedFoot, game, rise } from '../config/game.ts';
 
-export function physics(root: T.Group) {
+export function physics(root: T.Group, spawn = new T.Vector3(...game.spawn)) {
   const world = new R.World({ x: 0, y: 0, z: 0 });
   world.timestep = game.step;
   const size = new T.Vector3(),
@@ -29,7 +29,9 @@ export function physics(root: T.Group) {
       ),
     );
   });
-  const mouse = world.createCollider(R.ColliderDesc.ball(game.radius).setTranslation(...game.spawn));
+  const mouse = world.createCollider(
+    R.ColliderDesc.ball(game.radius).setTranslation(spawn.x, spawn.y, spawn.z),
+  );
   const controller = world.createCharacterController(0.025);
   // Clear a 1.56-unit riser, but require enough tread depth to support the mouse.
   controller.enableAutostep(1.85, 0.6, false);
@@ -37,7 +39,8 @@ export function physics(root: T.Group) {
   let vertical = 0;
   world.step();
   function move(direction: T.Vector3, fast: boolean, jump: boolean) {
-    if (jump && controller.computedGrounded()) vertical = game.jump;
+    if (jump && controller.computedGrounded())
+      vertical = atBedFoot(mouse.translation()) ? game.bedJump : game.jump;
     vertical -= game.gravity * game.step;
     const delta = direction.clone().multiplyScalar(fast ? game.sprint : game.speed);
     delta.y = vertical;
@@ -46,7 +49,7 @@ export function physics(root: T.Group) {
     if (controller.computedGrounded() || (vertical > 0 && movement.y < delta.y - 0.01)) vertical = 0;
     const position = new T.Vector3().copy(mouse.translation()).add(movement);
     if (position.y < -rise - 8) {
-      position.set(...game.spawn);
+      position.copy(spawn);
       vertical = 0;
     }
     mouse.setTranslation(position);
