@@ -15,7 +15,7 @@ Open the URL Vite prints in a WebGL 2 browser. The green `[mouse-alone]` prompt 
 
 Choose **Start game**. Move with WASD, hold Shift to sprint, jump with Space. Move the mouse to look around (drag if pointer lock is unavailable), scroll to zoom, and press Esc to pause. **View house** shows all four levels; the stairs connect the entrance, living floor, bedroom floor and roof. Walk straight onto a flight to climb automatically.
 
-Follow the arrow past floor 4 to the roof. When the HUD says **Crawl into either end**, walk into either amber-rimmed opening beside the AC to drop into the maze. Explore the branches with the usual controls. The blue outlets return you to the upstairs toilet water or the downstairs bathroom ceiling vent. Follow the arrow back to try again. The amber outlet matches the light in the bedroom AC and drops you onto the bed, where you can press E near the cheese to win.
+Explore the house to find a way onto the bed. The top-left objective stays visible while you play. Watch for clues about scents, drafts and light as you explore. Press E when the **Take cheese** prompt appears.
 
 Taking the cheese opens the **Victory!** screen. Choose **Play again** to return to the start screen, or **View house** to explore the overview before replaying.
 

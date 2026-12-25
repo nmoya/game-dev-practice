@@ -12,7 +12,7 @@
       <div id="briefing">
         <div class="chapter"><svg viewBox="0 0 42 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M3 16 21 3l18 13M9 12v17h8v-6a4 4 0 0 1 8 0v6h8V12"/></svg>Chapter 01</div>
         <h1>Mouse<br><em>Alone</em></h1>
-        <p>Climb to the roof and follow the AC pipe to the cheese.</p>
+        <p>There’s cheese on the bed. How will you get up there?</p>
       </div>
       <div id="victory">
         <svg viewBox="0 0 160 110" aria-hidden="true">
@@ -30,7 +30,11 @@
       <button id="map" hidden>View house</button>
       <footer><span><b>WASD</b> Move</span><span><b>Shift</b> Sprint</span><span><b>Space</b> Jump</span><span><b>Mouse</b> Look</span><span><b>Scroll</b> Zoom</span><span><b>Esc</b> Pause</span></footer>
     </main>
-    <aside hidden><i>↑</i><div><small>Hallway</small><strong></strong></div></aside>
+    <aside hidden aria-labelledby="objective">
+      <small id="objective">Objective</small>
+      <strong>Explore the house and find a way to reach the cheese on the bed.</strong>
+      <span id="hint" aria-live="polite"></span>
+    </aside>
     <button id="back" hidden>← Back</button>
     <script type="module" src="./src/main.ts"></script>
   </body>

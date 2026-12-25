@@ -1,6 +1,6 @@
 import * as T from 'three';
 import R from '@dimforge/rapier3d-compat';
-import { waypoint } from './world/route.ts';
+import { explorationHint } from './ui/hint.ts';
 import { outlets, pipeExit, pipeMaze } from './world/pipes.ts';
 import { house } from './world/house.ts';
 import { createLighting } from './world/lighting.ts';
@@ -15,9 +15,7 @@ const map = document.querySelector<HTMLButtonElement>('#map')!;
 const back = document.querySelector<HTMLButtonElement>('#back')!;
 const menu = document.querySelector('main')!;
 const hud = document.querySelector('aside')!;
-const objective = document.querySelector('small')!;
-const label = document.querySelector('strong')!;
-const arrow = document.querySelector('i')!;
+const hint = document.querySelector('#hint')!;
 const canvas = document.querySelector('canvas')!;
 
 async function boot() {
@@ -216,20 +214,13 @@ async function boot() {
       );
     } else {
       follow.follow(camera, mouse.root, body.clearance, elapsed);
+      const clue = explorationHint(pos.y, body === pipes.body, canTakeCheese);
+      if (hint.textContent !== clue) hint.textContent = clue;
       if (body === pipes.body) {
         pipes.lamp.position.copy(pos).add(new T.Vector3(0, 2, 0));
-        objective.textContent = 'Pipe maze';
-        label.textContent = 'Find the bedroom AC';
-        arrow.hidden = true;
         renderer.render(pipes.scene, camera);
         return;
       }
-      arrow.hidden = false;
-      const { name, point } = waypoint(pos, levels[3], reachedBedroom);
-      objective.textContent = name;
-      const delta = point.sub(pos);
-      label.textContent = canTakeCheese ? 'E · Take cheese' : `${(delta.length() * 0.05).toFixed(1)} m`;
-      arrow.style.transform = `rotate(${Math.atan2(delta.x, -delta.z) + follow.yaw}rad)`;
     }
     if (state !== 'house') lighting.update(pos, camera);
     renderer.render(scene, camera);
