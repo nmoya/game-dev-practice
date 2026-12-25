@@ -1,10 +1,11 @@
 import * as T from 'three';
 import { physics } from './physics.ts';
 
+const amber = 0xffb33e;
 const exits = [
   { id: 'water', x: -30, z: -30, color: 0x43dfef },
   { id: 'vent', x: 30, z: -60, color: 0x9cc7ff },
-  { id: 'bedroom', x: -30, z: -60, color: 0xffb33e },
+  { id: 'bedroom', x: -30, z: -60, color: amber },
 ] as const;
 
 export function pipeExit(p: T.Vector3) {
@@ -29,10 +30,19 @@ function box(
 
 export function outlets(levels: T.Group[]) {
   const [, living, upper, roof] = levels;
+  const ac = upper.getObjectByName('Air conditioner above the bed')!;
+  const light = new T.MeshBasicMaterial({ color: amber, transparent: true, opacity: 0.65 });
+  const slit = new T.Mesh(new T.PlaneGeometry(8, 0.36), light);
+  slit.rotation.y = Math.PI / 2;
+  slit.position.set(2.27, -1.85, 0);
+  const indicator = new T.Mesh(new T.PlaneGeometry(1.9, 0.42), light);
+  indicator.rotation.y = Math.PI / 2;
+  indicator.position.set(2.27, 1.4, 11.4);
+  ac.add(slit, indicator);
   for (const x of [302, 312]) {
     const rim = new T.Mesh(
       new T.TorusGeometry(1.75, 0.075, 8, 32),
-      new T.MeshBasicMaterial({ color: 0xffb33e }),
+      new T.MeshBasicMaterial({ color: amber }),
     );
     rim.rotation.y = Math.PI / 2;
     rim.position.set(x, 0, 12);

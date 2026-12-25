@@ -13,10 +13,14 @@ export function roofWaypoint(pos: Vector3, roof: Group) {
   }
   if (y > rise * 1.7) {
     const local = roof.worldToLocal(pos.clone());
-    const deck = (x: number, z: number) => ({
-      name: 'Broken AC pipe',
+    const deck = (x: number, z: number, name = 'Broken AC pipe') => ({
+      name,
       point: roof.localToWorld(new Vector3(x, local.y, z)),
     });
+    if (Math.abs(local.y) < 1.5 && Math.hypot(local.x - 307, local.z - 12) < 9) {
+      const aligned = Math.abs(local.z - 12) < 1.45;
+      return deck(aligned ? (local.x > 307 ? 315 : 298) : 307, 12, 'Crawl into either end');
+    }
     if (local.z > 280 && local.x > 242) return deck(235, 325);
     if (local.z > 32) return deck(235, 28);
     if (Math.abs(local.x - 307) > 1 && local.z > 14) return deck(307, 28);
