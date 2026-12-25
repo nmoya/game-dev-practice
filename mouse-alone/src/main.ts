@@ -1,6 +1,7 @@
 import * as T from 'three';
 import R from '@dimforge/rapier3d-compat';
-import { waypoint } from './world/route.ts';
+import { roofWaypoint, waypoint } from './world/route.ts';
+import { outlets, pipeExit, pipeMaze } from './world/pipes.ts';
 import { house } from './world/house.ts';
 import { createLighting } from './world/lighting.ts';
 import { physics } from './world/physics.ts';
@@ -39,7 +40,11 @@ async function boot() {
   const haze = new T.FogExp2(0xb9a899, 0.0016);
   const { root, levels, lamps, overview: setOverview, updateFixtures } = house();
   const lighting = createLighting(root, lamps);
-  const { move, clearance } = physics(root);
+  const { inside, destinations } = outlets(levels);
+  const home = physics(root);
+  const pipes = pipeMaze();
+  let body = home;
+  let reachedBedroom = false;
   const mouse = createMouse();
   const target = cheese();
   scene.add(root, mouse.root, target);
@@ -135,12 +140,32 @@ async function boot() {
     const direction = new T.Vector3(key('KeyD') - key('KeyA'), 0, key('KeyS') - key('KeyW'))
       .normalize()
       .applyAxisAngle(new T.Vector3(0, 1, 0), follow.yaw);
-    const pos = move(direction, keys.has('ShiftLeft') || keys.has('ShiftRight'), jump);
+    const pos = body.move(direction, keys.has('ShiftLeft') || keys.has('ShiftRight'), jump);
     jump = false;
-    mouse.root.position.copy(pos);
-    updateFixtures(pos);
     if (direction.lengthSq()) mouse.root.rotation.y = Math.atan2(-direction.x, -direction.z);
-    if (pos.distanceTo(target.position) < game.reach && keys.has('KeyE')) show('won');
+    if (body === home && inside(pos)) {
+      body = pipes.body;
+      pos.copy(pipes.spawn);
+      body.place(pos);
+      pipes.scene.add(mouse.root, shadow);
+      mouse.root.rotation.y = follow.yaw = 0;
+      follow.pitch = 0.28;
+    } else if (body === pipes.body) {
+      const exit = pipeExit(pos);
+      if (exit) {
+        body = home;
+        reachedBedroom = exit === 'bedroom';
+        pos.copy(destinations[exit]);
+        body.place(pos, exit === 'water' ? 32 : 0);
+        scene.add(mouse.root, shadow);
+        mouse.root.rotation.y = follow.yaw = exit === 'vent' ? Math.PI / 2 : -Math.PI / 2;
+        follow.pitch = 0.28;
+      }
+    }
+    mouse.root.position.copy(pos);
+    if (body === pipes.body) return;
+    updateFixtures(pos);
+    if (reachedBedroom && pos.distanceTo(target.position) < game.reach && keys.has('KeyE')) show('won');
   }
   let last = performance.now(),
     accumulator = 0;
@@ -162,7 +187,7 @@ async function boot() {
       now / 1000,
       ['KeyW', 'KeyS', 'KeyA', 'KeyD'].some((k) => keys.has(k)),
     );
-    const ground = clearance(pos, new T.Vector3(0, -1, 0), 2) + 0.2;
+    const ground = body.clearance(pos, new T.Vector3(0, -1, 0), 2) + 0.2;
     shadow.position.set(pos.x, pos.y - ground + 0.016, pos.z);
     shadow.rotation.z = mouse.root.rotation.y;
     shadow.visible = ground < 1 && state !== 'house';
@@ -187,12 +212,21 @@ async function boot() {
         innerHeight,
       );
     } else {
-      follow.follow(camera, mouse.root, clearance, elapsed);
-      const { name, point } = waypoint(pos);
+      follow.follow(camera, mouse.root, body.clearance, elapsed);
+      if (body === pipes.body) {
+        pipes.lamp.position.copy(pos).add(new T.Vector3(0, 2, 0));
+        objective.textContent = 'Pipe maze';
+        label.textContent = 'Find the bedroom AC';
+        arrow.hidden = true;
+        renderer.render(pipes.scene, camera);
+        return;
+      }
+      arrow.hidden = false;
+      const { name, point } = reachedBedroom ? waypoint(pos) : roofWaypoint(pos, levels[3]);
       objective.textContent = name;
       const delta = point.sub(pos);
       label.textContent =
-        pos.distanceTo(target.position) < game.reach
+        reachedBedroom && pos.distanceTo(target.position) < game.reach
           ? 'E · Take cheese'
           : `${(delta.length() * 0.05).toFixed(1)} m`;
       arrow.style.transform = `rotate(${Math.atan2(delta.x, -delta.z) + follow.yaw}rad)`;

@@ -13,9 +13,9 @@ make dev
 
 Open the URL Vite prints in a WebGL 2 browser. The green `[mouse-alone]` prompt identifies the shell. First entry fetches the pinned tools and runs `npm ci`; subsequent entries reuse the install until the manifests change.
 
-Choose **Start game**. Move with WASD, hold Shift to sprint, jump with Space. Move the mouse to look around (drag if pointer lock is unavailable), scroll to zoom, and press Esc to pause. Follow the arrow, press Space while moving toward the bed at its foot, then press E near the cheese. **View house** shows all four levels; the stairs connect the entrance, living floor, bedroom floor and roof. Walk straight onto a flight to climb automatically.
+Choose **Start game**. Move with WASD, hold Shift to sprint, jump with Space. Move the mouse to look around (drag if pointer lock is unavailable), scroll to zoom, and press Esc to pause. **View house** shows all four levels; the stairs connect the entrance, living floor, bedroom floor and roof. Walk straight onto a flight to climb automatically.
 
-On floor 4, follow **Mouse door** to the center of the closed bedroom door. Walk through the raised flap to reach the bed.
+Follow the arrow past floor 4 to the roof. Crawl inside either torn end of the pipe beside the AC to drop into the maze. Explore the branches with the usual controls. The blue outlets return you to the upstairs toilet water or the downstairs bathroom ceiling vent. Follow the arrow back to try again. The amber outlet drops you from the bedroom AC onto the bed, where you can press E near the cheese to win.
 
 ## House review (local development)
 

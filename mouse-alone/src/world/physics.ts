@@ -60,5 +60,10 @@ export function physics(root: T.Group, spawn = new T.Vector3(...game.spawn)) {
     const hit = world.castRay(new R.Ray(origin, direction), distance, true, undefined, undefined, mouse);
     return hit ? Math.max(0.1, hit.timeOfImpact - 0.2) : distance;
   }
-  return { move, clearance, world };
+  function place(position: T.Vector3, upwardSpeed = 0) {
+    vertical = upwardSpeed;
+    mouse.setTranslation(position);
+    world.step();
+  }
+  return { move, clearance, world, place };
 }

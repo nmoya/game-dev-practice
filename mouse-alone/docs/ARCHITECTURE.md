@@ -26,4 +26,6 @@ Gameplay fades between eight nearby beams, favoring the floor ahead of the camer
 
 `src/world/physics.ts` converts mesh bounds on all levels into static Rapier boxes, with a spherical character controller and explicit gravity. Thin decorations and instanced details are excluded. Boxes approximate curves and rotated furniture; add targeted proxies when designing tight routes. `src/camera/follow.ts` shortens the camera arm using a ray against the same colliders. Mouse visuals and the cheese are independent procedural meshes. The HUD points to the next landmark from `src/world/route.ts` and reports distance to that waypoint. Pickup always uses 3D distance to the cheese.
 
+`src/world/pipes.ts` checks both torn ends in roof-local coordinates and places the outlets in the upper WC, living-floor bathroom and bedroom. The pipe scene has its own Rapier world; only the duct shell collides. Scene changes transfer the mouse and shadow, reset vertical velocity and switch camera queries to the active world. Only the bedroom AC exit unlocks pickup. `roofWaypoint` guides the climb and bathroom retries; `waypoint` guides the final approach to the cheese.
+
 The Vite build uses relative asset paths and Rapier's embedded WebAssembly. CI checks the game separately from the Godot matrix, then uploads an artifact consumed by the shared Pages assembly job.

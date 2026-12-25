@@ -1,8 +1,44 @@
-import { Vector3 } from 'three';
+import { Vector3, type Group } from 'three';
 import { atBedFoot, game, rise, shaft } from '../config/game.ts';
 
 export function inStairs({ x, z }: Vector3) {
   return x >= shaft[0] && x <= shaft[2] && z >= shaft[1] && z <= shaft[3];
+}
+
+export function roofWaypoint(pos: Vector3, roof: Group) {
+  const { x, y, z } = pos;
+  const guide = (name: string, x: number, z: number) => ({ name, point: new Vector3(x, y, z) });
+  if (inStairs(pos)) {
+    return guide('Climb the stairs', 272, 355);
+  }
+  if (y > rise * 1.7) {
+    const local = roof.worldToLocal(pos.clone());
+    const deck = (x: number, z: number) => ({
+      name: 'Broken AC pipe',
+      point: roof.localToWorld(new Vector3(x, local.y, z)),
+    });
+    if (local.z > 280 && local.x > 242) return deck(235, 325);
+    if (local.z > 32) return deck(235, 28);
+    if (Math.abs(local.x - 307) > 1 && local.z > 14) return deck(307, 28);
+    if (local.z > 12.5) return deck(307, 12);
+    return deck(298, 12);
+  }
+  if (z > 282 && z < 316 && x > 210 && x < 291 && y < rise) {
+    if (x > 230) return guide('Bathroom door', 224, 302);
+    return guide('Hallway', 224, 336);
+  }
+  if (y < rise / 2) return waypoint(pos);
+  if (z < 341 && x < 206) return guide('WC door', 220, 322);
+  if (z < 345) return guide('Landing', 230, 355);
+  if (z > 455) {
+    if (x < 222 && z > 465) return guide('Bedroom door', 229.5, 470);
+    if (z > 459) return guide('Mouse door', 229.5, 458);
+    return guide('Landing', 229.5, 444);
+  }
+  if (x > 248 && z < 436) return guide('Landing', 230, 355);
+  if (x < 255 && z < 439) return guide('Roof stairs', 230, 444);
+  if (x < 266) return guide('Roof stairs', 272, 444);
+  return guide('Up to the roof', 272, 428);
 }
 
 // A stacked stairwell has two entrances per floor: south to go up, north to go down.
