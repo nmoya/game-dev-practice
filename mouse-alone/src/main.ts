@@ -7,7 +7,7 @@ import { createLighting } from './world/lighting.ts';
 import { physics } from './world/physics.ts';
 import { game } from './config/game.ts';
 import { createMouse } from './player/mouse.ts';
-import { cheese } from './world/cheese.ts';
+import { cheese, cheesePickup } from './world/cheese.ts';
 import { FollowCamera } from './camera/follow.ts';
 
 const play = document.querySelector<HTMLButtonElement>('#play')!;
@@ -45,6 +45,7 @@ async function boot() {
   const pipes = pipeMaze();
   let body = home;
   let reachedBedroom = false;
+  let canTakeCheese = false;
   const mouse = createMouse();
   const target = cheese();
   scene.add(root, mouse.root, target);
@@ -73,7 +74,7 @@ async function boot() {
     menu.hidden = overview || !hud.hidden;
     back.hidden = next !== 'house';
     setOverview(next === 'house');
-    target.visible = !overview;
+    target.visible = !overview && next !== 'won';
     mouse.root.visible = !overview;
     scene.fog = overview ? null : haze;
     renderer.shadowMap.enabled = !overview;
@@ -85,7 +86,8 @@ async function boot() {
     jump = false;
     if (next !== 'playing') document.exitPointerLock?.();
     play.textContent = next === 'paused' ? 'Resume' : next === 'won' ? 'Play again' : 'Start game';
-    if (next === 'won') document.querySelector('p')!.textContent = 'You found the cheese!';
+    menu.classList.toggle('won', next === 'won');
+    if (next === 'won') play.focus();
   }
   show('intro');
   play.disabled = false;
@@ -165,7 +167,9 @@ async function boot() {
     mouse.root.position.copy(pos);
     if (body === pipes.body) return;
     updateFixtures(pos);
-    if (reachedBedroom && pos.distanceTo(target.position) < game.reach && keys.has('KeyE')) show('won');
+    const pickup = cheesePickup(reachedBedroom, pos.distanceTo(target.position), keys.has('KeyE'));
+    canTakeCheese = pickup === 'ready';
+    if (pickup === 'won') show('won');
   }
   let last = performance.now(),
     accumulator = 0;
@@ -225,10 +229,7 @@ async function boot() {
       const { name, point } = waypoint(pos, levels[3], reachedBedroom);
       objective.textContent = name;
       const delta = point.sub(pos);
-      label.textContent =
-        reachedBedroom && pos.distanceTo(target.position) < game.reach
-          ? 'E · Take cheese'
-          : `${(delta.length() * 0.05).toFixed(1)} m`;
+      label.textContent = canTakeCheese ? 'E · Take cheese' : `${(delta.length() * 0.05).toFixed(1)} m`;
       arrow.style.transform = `rotate(${Math.atan2(delta.x, -delta.z) + follow.yaw}rad)`;
     }
     if (state !== 'house') lighting.update(pos, camera);

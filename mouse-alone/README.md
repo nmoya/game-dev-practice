@@ -17,6 +17,8 @@ Choose **Start game**. Move with WASD, hold Shift to sprint, jump with Space. Mo
 
 Follow the arrow past floor 4 to the roof. When the HUD says **Crawl into either end**, walk into either amber-rimmed opening beside the AC to drop into the maze. Explore the branches with the usual controls. The blue outlets return you to the upstairs toilet water or the downstairs bathroom ceiling vent. Follow the arrow back to try again. The amber outlet matches the light in the bedroom AC and drops you onto the bed, where you can press E near the cheese to win.
 
+Taking the cheese opens the **Victory!** screen. Choose **Play again** to return to the start screen, or **View house** to explore the overview before replaying.
+
 ## House review (local development)
 
 Choose **Review house** from the start or pause menu. Use 1–4 to isolate the entrance, living floor, bedroom floor or roof. Drag to look, scroll toward or away from the cursor, fly with WASD, use Q/E to descend/ascend and hold Shift for speed. **Reset view** returns to the selected floor’s overhead view.

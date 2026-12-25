@@ -1,6 +1,11 @@
 import * as T from 'three';
 import { game } from '../config/game.ts';
 
+export function cheesePickup(reachedBedroom: boolean, distance: number, taking: boolean) {
+  if (!reachedBedroom || distance >= game.reach) return 'unavailable';
+  return taking ? 'won' : 'ready';
+}
+
 export function cheese() {
   const root = new T.Group();
   root.position.set(...game.goal);

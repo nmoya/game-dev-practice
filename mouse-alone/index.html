@@ -9,9 +9,23 @@
   <body>
     <canvas aria-label="Mouse Alone — Domus house"></canvas>
     <main>
-      <div class="chapter"><svg viewBox="0 0 42 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M3 16 21 3l18 13M9 12v17h8v-6a4 4 0 0 1 8 0v6h8V12"/></svg>Chapter 01</div>
-      <h1>Mouse<br><em>Alone</em></h1>
-      <p>Enter the broken roof pipe and find the bedroom AC to reach the cheese.</p>
+      <div id="briefing">
+        <div class="chapter"><svg viewBox="0 0 42 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M3 16 21 3l18 13M9 12v17h8v-6a4 4 0 0 1 8 0v6h8V12"/></svg>Chapter 01</div>
+        <h1>Mouse<br><em>Alone</em></h1>
+        <p>Enter the broken roof pipe and find the bedroom AC to reach the cheese.</p>
+      </div>
+      <div id="victory">
+        <svg viewBox="0 0 160 110" aria-hidden="true">
+          <path fill="#fff4d9" d="M23 18q0 12 12 12-12 0-12 12 0-12-12-12 12 0 12-12M135 5q0 17 16 17-16 0-16 17 0-17-16-17 16 0 16-17M145 73l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+          <path fill="#ffb732" d="M24 59l101-11v42L24 101V88a7 7 0 0 0 0-14z"/>
+          <path fill="#ffe38b" d="M24 59l70-43q25 9 31 32z"/>
+          <g fill="#cf6b19"><circle cx="53" cy="79" r="8"/><circle cx="81" cy="66" r="5"/><circle cx="104" cy="76" r="10"/></g>
+          <g fill="#ec9823"><ellipse cx="93" cy="35" rx="9" ry="5"/><ellipse cx="68" cy="46" rx="6" ry="3"/></g>
+        </svg>
+        <div class="chapter">Chapter 01 complete</div>
+        <h1>Victory<em>!</em></h1>
+        <p>You found the cheese!</p>
+      </div>
       <button id="play" disabled>Loading house…</button>
       <button id="map" hidden>View house</button>
       <footer><span><b>WASD</b> Move</span><span><b>Shift</b> Sprint</span><span><b>Space</b> Jump</span><span><b>Mouse</b> Look</span><span><b>Scroll</b> Zoom</span><span><b>Esc</b> Pause</span></footer>

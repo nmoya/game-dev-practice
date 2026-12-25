@@ -30,6 +30,39 @@ main {
 [hidden] {
   display: none !important;
 }
+main:not(.won) #victory,
+.won #briefing,
+.won footer,
+.won #review-launch {
+  display: none;
+}
+main.won {
+  align-items: center;
+  justify-content: safe center;
+  text-align: center;
+  overflow: auto;
+  padding: 24px;
+  background: radial-gradient(ellipse at center, #462412db, #190f10f5);
+}
+#victory svg {
+  width: min(36vw, 23vh, 190px);
+  filter: drop-shadow(0 0 24px #ffae3566);
+  margin-bottom: 2vh;
+}
+#victory .chapter {
+  justify-content: center;
+}
+#victory .chapter::before,
+#victory .chapter::after {
+  content: '';
+  width: min(8vw, 62px);
+  height: 1px;
+  background: currentColor;
+  opacity: 0.65;
+}
+#victory p {
+  max-width: none;
+}
 .chapter,
 small {
   display: flex;
