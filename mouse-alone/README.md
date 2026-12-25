@@ -15,6 +15,8 @@ Open the URL Vite prints in a WebGL 2 browser. The green `[mouse-alone]` prompt 
 
 Choose **Start game**. Move with WASD, hold Shift to sprint, jump with Space. Move the mouse to look around (drag if pointer lock is unavailable), scroll to zoom, and press Esc to pause. Follow the arrow, press Space while moving toward the bed at its foot, then press E near the cheese. **View house** shows all four levels; the stairs connect the entrance, living floor, bedroom floor and roof. Walk straight onto a flight to climb automatically.
 
+On floor 4, follow **Mouse door** to the center of the closed bedroom door. Walk through the raised flap to reach the bed.
+
 ## House review (local development)
 
 Choose **Review house** from the start or pause menu. Use 1–4 to isolate the entrance, living floor, bedroom floor or roof. Drag to look, scroll toward or away from the cursor, fly with WASD, use Q/E to descend/ascend and hold Shift for speed. **Reset view** returns to the selected floor’s overhead view.

@@ -437,20 +437,42 @@ export function addUpperFloorFurnishings(parent: THREE.Group, tools: ModelTools)
   block(bedroom, [71.3, 40.9, 466], [2.6, 14.2, 4], porcelain, 0.3).name = "AC ceiling duct";
   for (const y of [34.5, 47.4]) block(bedroom, [71.45, y, 466], [2.9, 0.7, 4.3], "#d3d1ca");
   trackLight(bedroom, tools, 190, 483);
-  const door = group(bedroom, "Open white bedroom door", [241.1, 0.15, 407]);
-  block(door, [0, 16.9, 12], [1.5, 33.6, 24], "#fffdfa", 0.15);
+  const lightSwitch = group(bedroom, "Bedroom light switch", [199, 19.6, 402]);
+  block(lightSwitch, [-0.12, 0, 0], [0.26, 2, 1.9], porcelain, 0.12);
+  block(lightSwitch, [-0.26, 0, 0], [0.1, 1.45, 1.35], "#827b72", 0.04);
+  block(lightSwitch, [-0.36, 0, 0], [0.26, 1.34, 1.24], "#fffdfa", 0.07).rotation.z = 0.12;
+
+  const door = group(bedroom, "Closed white bedroom door", [229.5, 0.15, 404]);
+  // Split both the slab and the lower panel around the walk-through opening.
+  block(door, [0, 18.85, 0], [24.2, 29.7, 1.5], "#fffdfa");
+  const hatch = group(door, "Open hinged mouse door", [0, 0, 0]);
   for (const side of [-1, 1]) {
-    for (const y of [8.5, 25.3]) block(door, [side * 0.75, y, 12], [0.35, 13, 19], "#eeeae1", 0.15);
-    block(door, [side * 1.4, 17, 21], [1.3, 1.6, 1.5], chrome, 0.36);
-    block(door, [side * 2, 17, 19.8], [0.55, 0.6, 3.6], chrome, 0.23);
+    block(door, [side * 7.3, 2.05, 0], [9.6, 3.9, 1.5], "#fffdfa");
+    block(door, [0, 25.3, side * 0.75], [19, 13, 0.35], "#eeeae1", 0.15);
+    block(door, [0, 9.5, side * 0.75], [19, 11, 0.35], "#eeeae1");
+    for (const x of [-6, 6]) block(door, [x, 3, side * 0.75], [7, 2, 0.35], "#eeeae1");
+    block(door, [-9, 17, side * 1.4], [1.5, 1.6, 1.3], chrome, 0.36);
+    block(door, [-7.8, 17, side * 2], [3.6, 0.6, 0.55], chrome, 0.23);
+    block(hatch, [side * 2.7, 2, 0], [0.5, 4, 2.1], walnut, 0.07);
+    block(hatch, [side * 2.1, 4.2, 1.19], [0.6, 0.36, 0.42], chrome, 0.17);
   }
+  block(hatch, [0, 4.22, 0], [5.9, 0.54, 2.1], walnut, 0.07);
+  const flap = group(hatch, "Raised oak flap", [0, 4.2, 1.2]);
+  flap.rotation.x = -1.73;
+  block(flap, [0, -1.95, 0], [4.75, 3.9, 0.24], oak, 0.09);
+  for (const x of [-1.6, 1.6]) block(flap, [x, -0.5, -0.13], [0.4, 1, 0.1], chrome);
   const lookingGlass = group(bedroom, "Oak oval mirror", [189, 23, 393.9]);
   oval(lookingGlass, [0, 0, 0], [8.2, 16, 0.9], walnut);
   oval(lookingGlass, [0, 0, 0.5], [7, 14.8, 0.65], "#bcd2db");
-  const shelves = group(bedroom, "Low three-shelf cupboard", [179.5, 0.15, 568]);
+  const shelves = group(bedroom, "Low three-drawer cupboard", [179.5, 0.15, 568]);
   block(shelves, [0, 9, 6], [28, 18, 1], walnut);
   for (const x of [-13.5, 13.5]) block(shelves, [x, 9, 0], [1, 18, 12], oak);
   for (const y of [0.5, 6.2, 11.9, 17.6]) block(shelves, [0, y, 0], [26, 0.9, 12], oak);
+  for (const y of [3.35, 9.05, 14.75]) {
+    block(shelves, [0, y, -5.7], [25.7, 4.55, 0.9], "#c18a57", 0.14);
+    for (const x of [-2, 2]) block(shelves, [x, y, -6.5], [0.36, 0.36, 0.8], walnut);
+    block(shelves, [0, y, -6.9], [4.6, 0.44, 0.42], walnut, 0.16);
+  }
 
   const window = group(bedroom, "Bedroom casement", [179.5, 31.5, 577]);
   const white = "#fffefa";

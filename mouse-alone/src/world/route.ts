@@ -33,7 +33,8 @@ export function waypoint(pos: Vector3) {
   if (z < 459) {
     if (x > 248 && z >= 436) return guide('Bedroom', 229, 444);
     if (x > 248) return guide('Landing', 233, 355);
-    return guide('Bedroom', 229, 464);
+    if (z < 455) return guide('Mouse door', 229.5, 456);
+    return guide('Bedroom', 229.5, 464);
   }
   if (x > 190 && Math.abs(z - game.goal[2]) > 5) return guide('Foot of bed', 192, game.goal[2]);
   if (atBedFoot(pos)) return guide('Space · Jump onto bed', game.goal[0], game.goal[2]);

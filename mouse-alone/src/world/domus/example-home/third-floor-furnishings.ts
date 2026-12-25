@@ -284,6 +284,23 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
   for (const z of [-41.1, 41.1]) block(couch, [-0.25, 12.15, z], [41.5, 10.8, 5.4], "#eee6d8", 2.45);
 
   const storage = group(parent, "Floor 3 storage furnishings", [0, 0, 0]);
+  const litter = group(storage, "Self-cleaning litter robot", [226, 0.15, 547]);
+  block(litter, [0, 2.4, 0], [12.4, 4.8, 13], offWhite, 1.5);
+  block(litter, [0, 2.2, -6.4], [10, 2.6, 0.6], "#c9c7bc", 0.28);
+  block(litter, [0, 2.8, -6.72], [4, 0.45, 0.22], graphite, 0.1);
+  block(litter, [0, 0.85, -8], [9, 1.7, 4], graphite, 0.6);
+  for (let i = 0; i < 5; i++) block(litter, [0, 1.7, -9.25 + i * 0.5], [7.6, 0.12, 0.18], "#787873");
+  // Leave the front cap off the globe to reveal the dark drum and litter bed.
+  const shell = mesh(litter, new THREE.SphereGeometry(6.7, 40, 24, 0, Math.PI * 2, 0.8, Math.PI - 0.8), offWhite);
+  shell.position.y = 9;
+  shell.rotation.x = -Math.PI / 2;
+  oval(litter, [0, 9, 0], [6.4, 6.4, 4.7], "#292a2c");
+  const rim = mesh(litter, new THREE.TorusGeometry(4.8, 0.56, 12, 48), graphite);
+  rim.position.set(0, 9, -4.65);
+  oval(litter, [0, 5.85, -3.4], [3.3, 0.6, 1.48], "#b9a98e");
+  block(litter, [0, 14.45, -3.6], [3.3, 0.64, 0.6], graphite, 0.28);
+  for (const x of [-0.8, 0, 0.8]) oval(litter, [x, 14.5, -3.91], [0.16, 0.16, 0.08], x ? offWhite : "#46dbbe");
+
   // The board sits on the sofa-side partition, with the gear facing into Storage.
   const pegwall = group(storage, "Inline-skate equipment pegwall", [210.9, 29, 533]);
   pegwall.rotation.y = Math.PI / 2;

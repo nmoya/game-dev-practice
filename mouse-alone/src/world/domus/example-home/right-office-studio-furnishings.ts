@@ -176,6 +176,20 @@ export function addStudioFurniture(parent: THREE.Group, tools: ModelTools) {
   }
 
   const supplies = group(office, "Watercolor shelves", [182, 0, 66]);
+  const rod = cylinder(supplies, [3, 21, 0], 0.18, 19.6, silver);
+  rod.rotation.x = Math.PI / 2;
+  rod.name = "Metal paint rail";
+  const pigments = ["#96354c", "#e76732", "#e8b533", "#559468", "#178e94", "#325696", "#735487", "#633e30"];
+  pigments.forEach((color, i) => {
+    const tube = group(supplies, "Hanging watercolor tube", [3, 21, (i - 3.5) * 2.1]);
+    tube.rotation.x = Math.sin(i * 5) * 0.08;
+    block(tube, [0, -0.28, 0], [0.48, 1, 0.32], charcoal, 0.1);
+    block(tube, [0, -0.8, 0], [0.28, 0.32, 1.55], silver, 0.08);
+    block(tube, [0, -2.35, 0], [0.94, 3, 1.48], "#faf5eb", 0.38);
+    block(tube, [0, -2.74, 0], [0.99, 1.12, 1.52], color, 0.18);
+    cylinder(tube, [0, -3.96, 0], 0.47, 0.54, silver, 0.29);
+    cylinder(tube, [0, -4.4, 0], 0.35, 0.5, charcoal);
+  });
   for (const y of [23, 32]) {
     block(supplies, [3, y, 0], [6, 0.8, 24], honey, 0.16);
     for (const z of [-9, 9]) block(supplies, [1.6, y - 1.6, z], [3, 2.4, 0.7], walnut);
@@ -191,6 +205,17 @@ export function addStudioFurniture(parent: THREE.Group, tools: ModelTools) {
     bindings.forEach((pigment, i) => {
       block(supplies, [3, y + 1.25, i * 1.9 - 8.7], [3.7, 0.25, 1.6], pigment, 0.12);
     });
+  }
+  for (const [file, x, z, w, h, tilt] of [
+    ["mountain", 279, 236.13, 15, 21, 0.21],
+    ["field", 261, 236.38, 17, 14, 0.3],
+    ["bouquet", 275, 219, 12, 14, Math.PI / 2],
+  ] as const) {
+    const frame = group(office, `Floor painting: ${file}`, [x, 0.5 * Math.sin(tilt), z]);
+    frame.rotation.set(tilt, Math.PI, 0);
+    block(frame, [0, h / 2, 0], [w, h, 1], walnut, 0.12);
+    block(frame, [0, h / 2, 0.5], [w - 1, h - 1, 0.15], "#fff7e6");
+    printSurface(frame, `paintings/${file}`, w - 2, h - 2, [0, h / 2, 0.59], 0);
   }
   addPalm(office, [201, 0, 201], 1);
   addPalm(office, [277, 0, 82], 0.62);

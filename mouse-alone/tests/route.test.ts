@@ -108,7 +108,19 @@ test("the boiler room and Marilia's office share a full-height wall", () => {
   world.free();
 });
 
-test('walk all three flights up and down and jump onto the bed from its foot', () => {
+test('the closed bedroom door stops the mouse beside the flap', () => {
+  const { root, levels } = house();
+  const start = levels[2].localToWorld(new Vector3(224, 1, 399));
+  const { move, world } = physics(root, start);
+  let p = start;
+  for (let i = 0; i < 30; i++) p = move(new Vector3(0, 0, 1), false, false);
+  const local = levels[2].worldToLocal(p);
+  expect(local.z).toBeGreaterThan(402);
+  expect(local.z).toBeLessThan(404);
+  world.free();
+});
+
+test('walk all three flights and through the mouse door both ways and jump onto the bed', () => {
   const { move, world } = physics(house().root);
   let p = new Vector3(...game.spawn);
   const waypoints = [
