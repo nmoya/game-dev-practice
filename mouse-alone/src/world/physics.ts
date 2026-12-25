@@ -1,6 +1,6 @@
 import R from '@dimforge/rapier3d-compat';
 import * as T from 'three';
-import { atBedFoot, game, rise } from '../config/game.ts';
+import { game, rise } from '../config/game.ts';
 
 export function physics(root: T.Group, spawn = new T.Vector3(...game.spawn)) {
   const world = new R.World({ x: 0, y: 0, z: 0 });
@@ -39,8 +39,7 @@ export function physics(root: T.Group, spawn = new T.Vector3(...game.spawn)) {
   let vertical = 0;
   world.step();
   function move(direction: T.Vector3, fast: boolean, jump: boolean) {
-    if (jump && controller.computedGrounded())
-      vertical = atBedFoot(mouse.translation()) ? game.bedJump : game.jump;
+    if (jump && controller.computedGrounded()) vertical = game.jump;
     vertical -= game.gravity * game.step;
     const delta = direction.clone().multiplyScalar(fast ? game.sprint : game.speed);
     delta.y = vertical;

@@ -3,6 +3,7 @@ import R from '@dimforge/rapier3d-compat';
 import { Vector3 } from 'three';
 import { house } from '../src/world/house.ts';
 import { physics } from '../src/world/physics.ts';
+import { outlets, pipeExit, pipeMaze } from '../src/world/pipes.ts';
 import { waypoint } from '../src/world/route.ts';
 import { game } from '../src/config/game.ts';
 
@@ -120,7 +121,7 @@ test('the closed bedroom door stops the mouse beside the flap', () => {
   world.free();
 });
 
-test('walk all three flights and through the mouse door both ways and jump onto the bed', () => {
+test('walk all three flights and through the mouse door both ways to the foot of the bed', () => {
   const { move, world } = physics(house().root);
   let p = new Vector3(...game.spawn);
   const waypoints = [
@@ -144,7 +145,7 @@ test('walk all three flights and through the mouse door both ways and jump onto 
     [230, 444, 50],
     [230, 531, 50],
     [194, 531, 50],
-    [125, 531, 64.5],
+    [166, 531, 50],
   ];
   for (const [x, z, y] of [...waypoints, ...waypoints.slice(0, -1).reverse()]) {
     const target = new Vector3(x, y + 0.65, z);
@@ -152,23 +153,57 @@ test('walk all three flights and through the mouse door both ways and jump onto 
       const d = target.clone().sub(p);
       d.y = 0;
       if (d.length() < 0.5) break;
-      p = move(d.normalize(), false, x === 125 && waypoint(p).name.startsWith('Space'));
+      p = move(d.normalize(), false, false);
     }
     expect(p.distanceTo(target), `at ${p.toArray()} heading for ${target.toArray()}`).toBeLessThan(1.2);
   }
   world.free();
 });
 
-test.each([true, false])('following the HUD reaches the cheese (sprint=%s)', (sprint) => {
-  const { move, world } = physics(house().root);
+test('jumping toward the bed from its foot gives only a normal jump', () => {
+  const { move, world } = physics(house().root, new Vector3(170, 51, game.goal[2]));
+  const still = new Vector3();
+  for (let i = 0; i < 30; i++) move(still, false, false);
+  const ground = move(still, false, false).y;
+  const forward = new Vector3(-1, 0, 0);
+  const heights = Array.from({ length: 60 }, (_, i) => move(forward, true, i === 0).y);
+  expect(Math.max(...heights) - ground).toBeGreaterThan(3);
+  expect(Math.max(...heights) - ground).toBeLessThan(5);
+  expect(heights.at(-1)).toBeCloseTo(ground, 1);
+  world.free();
+});
+
+test.each([true, false])('following the HUD reaches the cheese via the pipes (sprint=%s)', (sprint) => {
+  const { root, levels } = house();
+  const { destinations, inside } = outlets(levels);
+  const { move, place, world } = physics(root);
   let p = new Vector3(...game.spawn);
-  const cheese = new Vector3(...game.goal);
-  for (let i = 0; i < 1800 && p.distanceTo(cheese) > game.reach; i++) {
-    const { name, point } = waypoint(p);
-    const d = point.sub(p);
+  for (let i = 0; i < 2400 && !inside(p); i++) {
+    const d = waypoint(p, levels[3], false).point.sub(p);
     d.y = 0;
-    p = move(d.normalize(), sprint, name.startsWith('Space'));
+    p = move(d.normalize(), sprint, false);
+  }
+  expect(inside(p), p.toArray().join(',')).toBe(true);
+
+  const pipes = pipeMaze();
+  p = pipes.spawn;
+  for (let i = 0; i < 360 && !pipeExit(p); i++) {
+    const direction = p.z > -60 ? new Vector3(0, 0, -1) : new Vector3(-1, 0, 0);
+    p = pipes.body.move(direction, sprint, false);
+  }
+  expect(pipeExit(p)).toBe('bedroom');
+  pipes.body.world.free();
+
+  p = destinations.bedroom;
+  place(p);
+  const cheese = new Vector3(...game.goal);
+  for (let i = 0; i < 180 && p.distanceTo(cheese) > game.reach; i++) {
+    const d = waypoint(p, levels[3], true).point.sub(p);
+    d.y = 0;
+    p = move(d.normalize(), sprint, false);
   }
   expect(p.distanceTo(cheese), p.toArray().join(',')).toBeLessThan(game.reach);
+  p = new Vector3(166, 51, game.goal[2]);
+  expect(waypoint(p, levels[3], true).name).toBe('Bedroom door');
   world.free();
 });

@@ -11,12 +11,7 @@ export const game = {
   sprint: 41,
   gravity: 196,
   jump: 42,
-  bedJump: 83,
   radius: 0.48,
   cameraDistance: 8,
   sensitivity: 0.0025,
 };
-
-export function atBedFoot({ x, y, z }: { x: number; y: number; z: number }) {
-  return x >= 162 && x <= 171 && y >= rise && y < rise + 2 && Math.abs(z - game.goal[2]) < 28;
-}

@@ -78,7 +78,7 @@ test('bedroom AC drops onto the bed within walking distance of the cheese', () =
   for (let i = 0; i < 45; i++) p = body.move(new Vector3(), false, false);
   expect(p.y).toBeCloseTo(50 + 12.85 + game.radius, 1);
   for (let i = 0; i < 180; i++) {
-    const d = waypoint(p).point.sub(p);
+    const d = waypoint(p, levels[3], true).point.sub(p);
     d.y = 0;
     p = body.move(d.normalize(), false, false);
     if (p.distanceTo(new Vector3(...game.goal)) < game.reach) break;

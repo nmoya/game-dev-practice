@@ -1,6 +1,6 @@
 import * as T from 'three';
 import R from '@dimforge/rapier3d-compat';
-import { roofWaypoint, waypoint } from './world/route.ts';
+import { waypoint } from './world/route.ts';
 import { outlets, pipeExit, pipeMaze } from './world/pipes.ts';
 import { house } from './world/house.ts';
 import { createLighting } from './world/lighting.ts';
@@ -222,7 +222,7 @@ async function boot() {
         return;
       }
       arrow.hidden = false;
-      const { name, point } = reachedBedroom ? waypoint(pos) : roofWaypoint(pos, levels[3]);
+      const { name, point } = waypoint(pos, levels[3], reachedBedroom);
       objective.textContent = name;
       const delta = point.sub(pos);
       label.textContent =
