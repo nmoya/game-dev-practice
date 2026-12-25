@@ -50,8 +50,7 @@ async function boot() {
   const target = cheese();
   scene.add(root, mouse.root, target);
   mouse.root.position.set(...game.spawn);
-  mouse.root.position.y = 0.64;
-  mouse.root.rotation.y = 2.28;
+  mouse.root.rotation.y = 2.05;
   const portrait = new T.PointLight(0xffddb4, 0, 8);
   portrait.position.copy(mouse.root.position).add(new T.Vector3(-1.5, 2.4, 2));
   scene.add(portrait);
@@ -205,13 +204,13 @@ async function boot() {
         .add(center);
       camera.lookAt(center);
     } else if (state === 'intro') {
-      camera.position.copy(pos).add(new T.Vector3(0, 0.78, 3.55));
+      camera.position.copy(pos).add(new T.Vector3(-1.45, 0.45, 3.45));
       camera.lookAt(pos);
       camera.setViewOffset(
         innerWidth,
         innerHeight,
-        -innerWidth * 0.205,
-        -innerHeight * 0.035,
+        -innerWidth * 0.235,
+        -innerHeight * 0.14,
         innerWidth,
         innerHeight,
       );

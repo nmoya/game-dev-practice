@@ -21,8 +21,8 @@ export function roofWaypoint(pos: Vector3, roof: Group) {
       const aligned = Math.abs(local.z - 12) < 1.45;
       return deck(aligned ? (local.x > 307 ? 315 : 298) : 307, 12, 'Crawl into either end');
     }
-    if (local.z > 280 && local.x > 242) return deck(235, 325);
-    if (local.z > 32) return deck(235, 28);
+    if (local.z > 280 && local.x > 250) return deck(245, 301);
+    if (local.z > 160) return deck(250, 148);
     if (Math.abs(local.x - 307) > 1 && local.z > 14) return deck(307, 28);
     if (local.z > 12.5) return deck(307, 12);
     return deck(298, 12);

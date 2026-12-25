@@ -1,6 +1,6 @@
 # Mouse Alone
 
-A desktop Three.js game set in the furnished Domus house. Guide a mouse from the living room upstairs to a wedge of cheese on the fourth-floor bed.
+A desktop Three.js game set in the furnished Domus house. Guide a mouse from the bottom-floor entrance to a wedge of cheese on the fourth-floor bed.
 
 ## Run
 

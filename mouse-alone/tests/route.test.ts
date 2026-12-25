@@ -5,7 +5,9 @@ import { house } from '../src/world/house.ts';
 import { physics } from '../src/world/physics.ts';
 import { outlets, pipeExit, pipeMaze } from '../src/world/pipes.ts';
 import { waypoint } from '../src/world/route.ts';
-import { game } from '../src/config/game.ts';
+import { game, rise } from '../src/config/game.ts';
+
+const livingRoom = () => new Vector3(144, 0.9, 397);
 
 beforeAll(async () => {
   await R.init();
@@ -52,8 +54,21 @@ test('jump up the scratching post via the desktop', () => {
   world.free();
 });
 
-test('a jump rises above three plan units and lands back on the parquet', () => {
+test('the mouse starts grounded on the entrance tiles and can walk straight up to floor 3', () => {
   const { move, world } = physics(house().root);
+  const start = new Vector3(...game.spawn);
+  const ground = move(new Vector3(), false, false);
+  expect(ground.y).toBeCloseTo(-rise + game.radius + 0.15, 1);
+  expect(ground.distanceTo(start)).toBeLessThan(0.03);
+  const forward = new Vector3(0, 0, -1);
+  let p = ground;
+  for (let i = 0; i < 420 && p.z > 355; i++) p = move(forward, false, false);
+  expect(p.distanceTo(new Vector3(272, 0.65, 355))).toBeLessThan(1);
+  world.free();
+});
+
+test('a jump rises above three plan units and lands back on the parquet', () => {
+  const { move, world } = physics(house().root, livingRoom());
   const still = new Vector3();
   for (let i = 0; i < 30; i++) move(still, false, false);
   const ground = move(still, false, false).y;
@@ -64,10 +79,10 @@ test('a jump rises above three plan units and lands back on the parquet', () => 
   world.free();
 });
 
-test('the furnished dining aisle connects spawn to the kitchen and the kitchen counter blocks travel', () => {
+test('the furnished dining aisle connects the living room to the kitchen and the kitchen counter blocks travel', () => {
   const { root } = house();
-  const { move, world } = physics(root);
-  let p = new Vector3(...game.spawn);
+  let p = livingRoom();
+  const { move, world } = physics(root, p);
   for (const [x, z] of [
     [181, 356],
     [181, 211],
@@ -122,8 +137,8 @@ test('the closed bedroom door stops the mouse beside the flap', () => {
 });
 
 test('walk all three flights and through the mouse door both ways to the foot of the bed', () => {
-  const { move, world } = physics(house().root);
-  let p = new Vector3(...game.spawn);
+  let p = livingRoom();
+  const { move, world } = physics(house().root, p);
   const waypoints = [
     [182, 374, 0],
     [230, 374, 0],
