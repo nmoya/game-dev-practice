@@ -1,4 +1,4 @@
-import { Box3, Mesh, Vector3 } from 'three';
+import { Box3, Mesh, Raycaster, Vector3 } from 'three';
 import { expect, test } from 'vitest';
 import { game } from '../src/config/game.ts';
 import { house } from '../src/world/house.ts';
@@ -7,6 +7,31 @@ import { physics } from '../src/world/physics.ts';
 import R from '@dimforge/rapier3d-compat';
 
 const { root, levels } = house();
+
+test.each([
+  { floor: 1, names: ['Channel surfer', 'Domino doubles'] },
+  { floor: 2, names: ['Bunny slipper stowaway', 'Yarn herder'] },
+  { floor: 3, names: ['Off duty lifeguard', 'Hot dog queue'] },
+])(
+  'floor $floor discoveries sit on the finish and leave camera clearance intact',
+  ({ floor, names }) => {
+    const level = levels[floor];
+    const furnishings = level.getObjectByName('Furnishings')!;
+    for (const name of names) {
+      const prop = furnishings.getObjectByName(name)!;
+      expect(prop.userData.decorative).toBe(true);
+      const bounds = new Box3().setFromObject(prop, true);
+      const center = bounds.getCenter(new Vector3());
+      for (const x of [bounds.min.x, center.x, bounds.max.x]) {
+        for (const z of [bounds.min.z, center.z, bounds.max.z]) {
+          const ray = new Raycaster(new Vector3(x, bounds.max.y + 1, z), new Vector3(0, -1, 0));
+          const support = ray.intersectObject(level).find((hit) => hit.object !== prop);
+          expect(support?.point.y, name).toBeCloseTo(bounds.min.y, 4);
+        }
+      }
+    }
+  },
+);
 
 test('reading props rest separately within the oak top and cannot block the camera', () => {
   const table = root.getObjectByName('Square oak side table')!;
