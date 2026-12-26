@@ -3,6 +3,15 @@ import { inStairs } from '../world/route.ts';
 import { game } from '../config/game.ts';
 import type { physics } from '../world/physics.ts';
 
+export function setGameplayProjection(camera: T.PerspectiveCamera, aspect: number) {
+  camera.aspect = aspect;
+  camera.fov = 58;
+  const halfHeight = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+  camera.near = game.cameraRadius / Math.hypot(1, halfHeight, halfHeight * aspect);
+  camera.far = 3000;
+  camera.updateProjectionMatrix();
+}
+
 export class FollowCamera {
   private slope = 0;
   private last = new T.Vector3(Infinity, 0, 0);

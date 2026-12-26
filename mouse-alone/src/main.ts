@@ -13,6 +13,7 @@ import { createMouse } from './player/mouse.ts';
 import { cheese, feast, mattressLanding } from './world/cheese.ts';
 import { createClues, nearbyClue } from './world/clues.ts';
 import { Entrance } from './camera/entrance.ts';
+import { setGameplayProjection } from './camera/follow.ts';
 import { sound } from './audio/sound.ts';
 
 const play = document.querySelector<HTMLButtonElement>('#play')!;
@@ -28,13 +29,12 @@ async function boot() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
-  const camera = new T.PerspectiveCamera(58, 1, 0.04, 3000);
+  const camera = new T.PerspectiveCamera();
   const entrance = new Entrance();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function resize() {
     renderer.setSize(innerWidth, innerHeight);
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
+    setGameplayProjection(camera, innerWidth / innerHeight);
   }
   resize();
   addEventListener('resize', resize);

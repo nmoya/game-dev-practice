@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { Group, PerspectiveCamera, PointLight, Vector3 } from 'three';
 import { Entrance } from '../src/camera/entrance.ts';
-import { FollowCamera } from '../src/camera/follow.ts';
+import { FollowCamera, setGameplayProjection } from '../src/camera/follow.ts';
 import { game } from '../src/config/game.ts';
 
 function setup() {
@@ -9,7 +9,8 @@ function setup() {
   const mouse = new Group();
   mouse.position.set(...game.spawn);
   const light = new PointLight();
-  const camera = new PerspectiveCamera(58, 16 / 9, 0.04, 3000);
+  const camera = new PerspectiveCamera();
+  setGameplayProjection(camera, 16 / 9);
   const follow = new FollowCamera();
   function frame(seconds: number) {
     entrance.advance(seconds);
@@ -21,6 +22,18 @@ function setup() {
   }
   return { entrance, frame, mouse, camera, light };
 }
+
+test('follow projection resolves nearby surfaces at house scale while keeping clearance on resize', () => {
+  const camera = new PerspectiveCamera();
+  for (const aspect of [16 / 9, 21 / 9, 9 / 16]) {
+    setGameplayProjection(camera, aspect);
+    const corner = new Vector3(1, 1, -1).unproject(camera);
+    expect(corner.length()).toBeCloseTo(game.cameraRadius, 8);
+    const depth = (distance: number) => new Vector3(0, 0, -distance).project(camera).z;
+    expect(depth(2999)).toBeLessThan(1);
+    expect((depth(100.01) - depth(100)) * 0.5 * (2 ** 24 - 1)).toBeGreaterThan(1);
+  }
+});
 
 test('waiting and returning from an overview restore the same mouse-height portrait', () => {
   const { entrance, frame, camera, mouse } = setup();
@@ -50,7 +63,8 @@ test('the turn and camera settle by elapsed time and hand off to the follow pose
   expect(entrance.settled).toBe(true);
   expect(mouse.rotation.y).toBe(0);
   expect(light.intensity).toBe(0);
-  const follow = new PerspectiveCamera(58, 16 / 9, 0.04, 3000);
+  const follow = new PerspectiveCamera();
+  setGameplayProjection(follow, 16 / 9);
   new FollowCamera().follow(follow, mouse, (_, __, distance) => distance, game.step);
   expect(camera.position).toEqual(follow.position);
   expect(camera.quaternion.angleTo(follow.quaternion)).toBeLessThan(1e-7);

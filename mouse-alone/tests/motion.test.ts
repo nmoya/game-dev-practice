@@ -1,7 +1,7 @@
 import R from '@dimforge/rapier3d-compat';
 import { BoxGeometry, Group, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { beforeAll, expect, test } from 'vitest';
-import { FollowCamera } from '../src/camera/follow.ts';
+import { FollowCamera, setGameplayProjection } from '../src/camera/follow.ts';
 import { entranceFoot, game, rise, shaft, skirtX } from '../src/config/game.ts';
 import { house } from '../src/world/house.ts';
 import { physics } from '../src/world/physics.ts';
@@ -34,7 +34,8 @@ test.each([-rise, 0, rise])('both directions on the board at Y=%s keep a smooth,
       const positions = [30, 60, 144].map((fps) => {
         const follow = new FollowCamera();
         follow.yaw = up ? 0 : Math.PI;
-        const camera = new PerspectiveCamera(58, 16 / 9, 0.04, 3000);
+        const camera = new PerspectiveCamera();
+        setGameplayProjection(camera, 16 / 9);
         const mouse = new Group();
         mouse.position.set(skirtX, base + (up ? 0 : rise) + 0.65, up ? bottom : top);
         body.place(mouse.position);
@@ -180,7 +181,8 @@ test('looking into a duct corner keeps the mouse in frame and the camera inside 
   try {
     const follow = new FollowCamera();
     const mouse = new Group();
-    const camera = new PerspectiveCamera(58, 16 / 9, 0.04, 3000);
+    const camera = new PerspectiveCamera();
+    setGameplayProjection(camera, 16 / 9);
     mouse.position.set(4.4, 0.51, 4.4);
     body.place(mouse.position);
     for (let i = 0; i < 120; i++) {

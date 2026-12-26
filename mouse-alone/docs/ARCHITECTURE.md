@@ -4,6 +4,8 @@
 
 `src/camera/entrance.ts` frames the live spawn from mouse height. Start requests pointer lock immediately, then fades the portrait light, turn and framing into the collision-aware follow pose over `game.introDuration` seconds. Pause and inspection hold that progress. The objective and gameplay unlock at handoff; menu and transition time never enter the physics accumulator.
 
+The gameplay camera fits the follow view’s near-plane corners inside the 0.14-unit collision probe on resize. At 58° vertical FOV and 16:9 this puts the near plane at about 0.093 units (previously 0.04), with the far plane still at 3000. Wider windows need a shorter distance for the same clearance. In Firefox, fine jagged edges remained along the entrance shoe wardrobe drawer seams and the wall/skirting joint at oblique angles. Check the adjoining geometry there before increasing the near distance further.
+
 ## House coordinates
 
 `src/world/domus/` is a local copy of Domus's `src/example-home/`, `plan-geometry.ts`, `three-floor-model.ts` and model-only types from `floorplan-data.ts`. The generator builds meshes and textures in memory. `src/world/house.ts` rebases floor 3 to the origin and uses Domus's 245-unit exploded spacing for the overview only. `src/world/structure.ts` adapts each local drawing scale and offset to a shared world-space stairwell. It replaces the decorative stairs, splits structural slabs and ceilings around the opening, and cuts the same opening in the floor finishes. During play each flight rises 50 units in 32 steps; the entrance is at Y = −50, bedroom at 50 and roof at 100. Overview hides ceilings and spreads levels apart while physics stays paused.
