@@ -17,6 +17,8 @@ export const game = {
   gravity: 196,
   jump: 43,
   jumpBuffer: 0.08,
+  pipeFade: 0.25,
+  waterLaunch: 32,
   stepHeight: 1.75,
   treadDepth: 0.65,
   radius: 0.48,

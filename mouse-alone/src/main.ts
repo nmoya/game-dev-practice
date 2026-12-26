@@ -1,7 +1,7 @@
 import * as T from 'three';
 import R from '@dimforge/rapier3d-compat';
 import { explorationHint } from './ui/hint.ts';
-import { outlets, pipeExit, pipeMaze } from './world/pipes.ts';
+import { outlets, pipePassage, pipeMaze } from './world/pipes.ts';
 import { house } from './world/house.ts';
 import { houseRenderer, mouseShadow } from './world/house-renderer.ts';
 import { createLighting } from './world/lighting.ts';
@@ -45,16 +45,15 @@ async function boot() {
   const renderHouse = houseRenderer(renderer, scene, levels);
   const lighting = createLighting(root, lamps);
   const openings = outlets(levels);
-  const { inside, destinations } = openings;
   const clues = createClues(openings);
   let clueTime = 0;
   let nearby: ReturnType<typeof nearbyClue>;
   const home = physics(root);
   const pipes = pipeMaze();
-  let body = home;
-  let reachedBedroom = false;
+  let pipeTime = 0;
   let canTakeCheese = false;
   const mouse = createMouse();
+  const passage = pipePassage(home, pipes, openings, mouse.root, follow);
   const target = cheese();
   scene.add(root, mouse.root, target, clues.root);
   mouse.root.position.set(...game.spawn);
@@ -71,6 +70,7 @@ async function boot() {
   let jump = false;
   function show(next: State) {
     state = next;
+    canvas.style.opacity = String(next === 'playing' || next === 'paused' ? passage.opacity : 1);
     overviewRendered = false;
     camera.near = next === 'house' ? 10 : 0.04;
     const overview = next === 'house' || next === 'review';
@@ -132,17 +132,30 @@ async function boot() {
     }
     if (state !== 'playing') return;
     keys.add(e.code);
-    if (e.code === 'Space' && !e.repeat) jump = true;
+    if (!passage.active && e.code === 'Space' && !e.repeat) jump = true;
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('mousemove', (e) => {
-    if (state === 'playing' && (document.pointerLockElement || e.buttons === 1))
+    if (state === 'playing' && !passage.active && (document.pointerLockElement || e.buttons === 1))
       follow.rotate(e.movementX, e.movementY);
   });
   addEventListener('wheel', (e) => {
-    if (state === 'playing') follow.zoom(e.deltaY);
+    if (state === 'playing' && !passage.active) follow.zoom(e.deltaY);
   });
   function tick() {
+    const { body } = passage;
+    if (body === pipes.body) pipeTime += game.step;
+    if (passage.active) {
+      passage.step();
+      if (body !== passage.body) {
+        const atHome = passage.body === home;
+        (atHome ? scene : pipes.scene).add(mouse.root, shadow);
+        nearby = atHome ? nearbyClue(mouse.root.position, openings) : undefined;
+      }
+      canvas.style.opacity = String(passage.opacity);
+      mouse.animate(game.step, passage.body.motion, 0, false);
+      return;
+    }
     const facing = mouse.root.rotation.y;
     const key = (name: string) => Number(keys.has(name));
     const direction = new T.Vector3(key('KeyD') - key('KeyA'), 0, key('KeyS') - key('KeyW'))
@@ -158,26 +171,8 @@ async function boot() {
         game.turnRate * game.step,
       );
     }
-    if (body === home && inside(pos)) {
-      body = pipes.body;
-      pos.copy(pipes.spawn);
-      body.place(pos);
-      pipes.scene.add(mouse.root, shadow);
-      mouse.root.rotation.y = follow.yaw = 0;
-      follow.pitch = 0.28;
-    } else if (body === pipes.body) {
-      const exit = pipeExit(pos);
-      if (exit) {
-        body = home;
-        reachedBedroom = exit === 'bedroom';
-        pos.copy(destinations[exit]);
-        body.place(pos, exit === 'water' ? 32 : 0);
-        scene.add(mouse.root, shadow);
-        mouse.root.rotation.y = follow.yaw = exit === 'vent' ? Math.PI / 2 : -Math.PI / 2;
-        follow.pitch = exit === 'bedroom' ? 0.18 : 0.28;
-      }
-    }
     mouse.root.position.copy(pos);
+    passage.enter();
     const distance = pos.distanceTo(target.position);
     nearby = body === home ? nearbyClue(pos, openings) : undefined;
     const sniff = nearby !== undefined && nearby !== 'cold';
@@ -185,7 +180,7 @@ async function boot() {
     if (body === pipes.body) return;
     clueTime += game.step;
     updateFixtures(pos);
-    const pickup = cheesePickup(reachedBedroom, distance, keys.has('KeyE'));
+    const pickup = cheesePickup(passage.reachedBedroom, distance, keys.has('KeyE'));
     canTakeCheese = pickup === 'ready';
     if (pickup === 'won') show('won');
   }
@@ -205,6 +200,7 @@ async function boot() {
       tick();
       accumulator -= game.step;
     }
+    const { body } = passage;
     const pos = mouse.root.position;
     if (state === 'intro') mouse.animate(elapsed);
     const ground = body.rayDistance(pos, new T.Vector3(0, -1, 0), 2);
@@ -237,7 +233,7 @@ async function boot() {
       const clue = explorationHint(pos.y, body === pipes.body, canTakeCheese, nearby);
       if (hint.textContent !== clue) hint.textContent = clue;
       if (body === pipes.body) {
-        pipes.lamp.position.copy(pos).add(new T.Vector3(0, 2, 0));
+        pipes.update(pos, pipeTime);
         renderer.render(pipes.scene, camera);
         return;
       }

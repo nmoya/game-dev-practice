@@ -1,16 +1,120 @@
 import R from '@dimforge/rapier3d-compat';
-import { Color, Group, PerspectiveCamera, Raycaster, Vector3 } from 'three';
+import { Color, Group, LineSegments, PerspectiveCamera, Points, Raycaster, Vector3 } from 'three';
 import { FollowCamera } from '../src/camera/follow.ts';
 import { beforeAll, expect, test } from 'vitest';
 import { game } from '../src/config/game.ts';
 import { nearbyClue } from '../src/world/clues.ts';
 import { house } from '../src/world/house.ts';
 import { physics } from '../src/world/physics.ts';
-import { outlets, pipeExit, pipeMaze } from '../src/world/pipes.ts';
+import { outlets, pipeExit, pipeMaze, pipePassage } from '../src/world/pipes.ts';
 import { roofWaypoint, waypoint } from '../src/world/route.ts';
 
 beforeAll(async () => {
   await R.init();
+});
+
+test('duct airflow and dust hold on paused frames and depend only on play time', () => {
+  const pipes = pipeMaze();
+  try {
+    const sample = (time: number) => {
+      pipes.update(pipes.spawn, time);
+      return pipes.scene.children.flatMap((object) =>
+        object instanceof Points || object instanceof LineSegments
+          ? [object.geometry.attributes.position.array.slice()]
+          : [],
+      );
+    };
+    const start = sample(0);
+    const paused = sample(0.5);
+    expect(paused).toHaveLength(2);
+    expect(sample(0.5)).toEqual(paused);
+    paused.forEach((positions, i) => expect(positions).not.toEqual(start[i]));
+    sample(0.25);
+    expect(sample(0.5)).toEqual(paused);
+  } finally {
+    pipes.body.world.free();
+  }
+});
+
+test('both sleeves and all outlets reveal a clear, aligned camera before releasing the drop', () => {
+  const { root, levels } = house();
+  const openings = outlets(levels);
+  const home = physics(root);
+  const pipes = pipeMaze();
+  const mouse = new Group();
+  const follow = new FollowCamera();
+  const camera = new PerspectiveCamera(58, 16 / 9, 0.04);
+  const passage = pipePassage(home, pipes, openings, mouse, follow);
+  function cross(start: Vector3, end: Vector3, yaw: number, launch = 0) {
+    const source = passage.body;
+    source.place(start);
+    mouse.position.copy(source.move(new Vector3(1, 0, 0), true, true));
+    follow.yaw = 2.4;
+    follow.pitch = 1.1;
+    follow.follow(camera, mouse, source.clearance, game.step);
+    passage.enter();
+    expect(passage.active).toBe(true);
+    let released = false;
+    for (let frame = 0; frame < 120 && passage.active; frame++) {
+      const before = passage.body;
+      passage.step();
+      const body = passage.body;
+      if (body === source) continue;
+      if (before !== body) {
+        expect(passage.opacity).toBeLessThan(0.02);
+        expect(body.motion).toMatchObject({ speed: 0, vertical: launch, placed: true });
+        expect(mouse.position).toEqual(end);
+        expect(mouse.rotation.y).toBe(yaw);
+        expect(follow.yaw).toBe(yaw);
+      }
+      if (!body.motion.placed) {
+        expect(passage.opacity).toBe(1);
+        released = true;
+      }
+      follow.follow(camera, mouse, body.clearance, game.step);
+      const arm = camera.position.clone().sub(mouse.position);
+      const length = arm.length();
+      expect(length).toBeGreaterThan(1.8);
+      expect(body.clearance(mouse.position, arm.normalize(), length, 0)).toBeCloseTo(length, 3);
+      camera.updateMatrixWorld();
+      expect(Math.abs(mouse.position.clone().project(camera).y)).toBeLessThan(0.6);
+      expect(mouse.position.x).toBeCloseTo(end.x, 2);
+      expect(mouse.position.z).toBeCloseTo(end.z, 2);
+    }
+    expect(released).toBe(true);
+    expect(passage.active).toBe(false);
+    expect(passage.body.motion.grounded).toBe(true);
+  }
+  try {
+    for (const [id, sleeve, x, z] of [
+      ['water', 299, -34, -30],
+      ['vent', 315, 34, -60],
+      ['bedroom', 299, -34, -60],
+    ] as const) {
+      cross(levels[3].localToWorld(new Vector3(sleeve, 0, 12)), pipes.spawn, 0);
+      cross(
+        new Vector3(x, 0.55, z),
+        openings.destinations[id],
+        id === 'vent' ? Math.PI / 2 : -Math.PI / 2,
+        id === 'water' ? 32 : 0,
+      );
+      expect(passage.reachedBedroom).toBe(id === 'bedroom');
+      if (id !== 'bedroom') {
+        let p = mouse.position;
+        for (let i = 0; i < 2400 && !openings.inside(p); i++) {
+          const direction = roofWaypoint(p, levels[3]).point.sub(p);
+          direction.y = 0;
+          p = home.move(direction.normalize(), false, false);
+        }
+        expect(openings.inside(p), `${id} return stuck at ${p.toArray()}`).toBe(true);
+      }
+    }
+    expect(mouse.position.y).toBeCloseTo(50 + 12.85 + game.radius, 1);
+    expect(follow.pitch).toBeCloseTo(0.18);
+  } finally {
+    home.world.free();
+    pipes.body.world.free();
+  }
 });
 
 test('drop into the duct, walk both forks and reach three distinct outlets', () => {
