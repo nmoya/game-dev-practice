@@ -12,6 +12,7 @@ import { createMouse } from './player/mouse.ts';
 import { cheese, cheesePickup } from './world/cheese.ts';
 import { createClues, nearbyClue } from './world/clues.ts';
 import { FollowCamera } from './camera/follow.ts';
+import { Entrance } from './camera/entrance.ts';
 import { sound } from './audio/sound.ts';
 
 const play = document.querySelector<HTMLButtonElement>('#play')!;
@@ -20,6 +21,7 @@ const back = document.querySelector<HTMLButtonElement>('#back')!;
 const menu = document.querySelector('main')!;
 const hud = document.querySelector('aside')!;
 const hint = document.querySelector('#hint')!;
+const drag = document.querySelector<HTMLElement>('#drag')!;
 const canvas = document.querySelector('canvas')!;
 
 async function boot() {
@@ -29,6 +31,8 @@ async function boot() {
   renderer.shadowMap.type = T.PCFShadowMap;
   const camera = new T.PerspectiveCamera(58, 1, 0.04, 3000);
   const follow = new FollowCamera();
+  const entrance = new Entrance();
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let overviewRendered = false;
   function resize() {
     overviewRendered = false;
@@ -61,7 +65,6 @@ async function boot() {
   const target = cheese();
   scene.add(root, mouse.root, target, clues.root);
   mouse.root.position.set(...game.spawn);
-  mouse.root.rotation.y = 2.05;
   const portrait = new T.PointLight(0xffddb4, 0, 8);
   portrait.position.copy(mouse.root.position).add(new T.Vector3(-1.5, 2.4, 2));
   scene.add(portrait);
@@ -72,16 +75,19 @@ async function boot() {
   let state: State = 'intro',
     previous: State = 'intro';
   let jump = false;
+  let last = performance.now(),
+    accumulator = 0;
   function show(next: State) {
     if (next === 'playing') audio.resume();
     else if (next !== 'won') audio.pause();
     state = next;
+    last = performance.now();
     canvas.style.opacity = String(next === 'playing' || next === 'paused' ? passage.opacity : 1);
     overviewRendered = false;
     camera.near = next === 'house' ? 10 : 0.04;
     const overview = next === 'house' || next === 'review';
-    hud.hidden = next !== 'playing';
-    menu.hidden = overview || !hud.hidden;
+    hud.hidden = next !== 'playing' || !entrance.settled;
+    menu.hidden = overview || next === 'playing';
     back.hidden = next !== 'house';
     setOverview(next === 'house');
     target.visible = !overview && next !== 'won';
@@ -92,26 +98,30 @@ async function boot() {
     renderer.toneMapping = overview ? T.NoToneMapping : T.AgXToneMapping;
     renderer.toneMappingExposure = 1.45;
     lighting.overview(overview);
-    portrait.intensity = next === 'intro' ? 22 : 0;
+    portrait.intensity = 0;
     keys.clear();
     jump = false;
     if (next !== 'playing') document.exitPointerLock?.();
     play.textContent = next === 'paused' ? 'Resume' : next === 'won' ? 'Play again' : 'Start game';
     menu.classList.toggle('won', next === 'won');
-    if (next === 'won') play.focus();
+    if (next === 'house') back.focus();
+    else if (!menu.hidden) play.focus();
   }
-  show('intro');
   play.disabled = false;
   map.hidden = false;
-  play.onclick = () => {
+  show('intro');
+  play.onclick = async () => {
     if (state === 'won') {
       audio.dispose();
       location.reload();
       return;
     }
-    if (state === 'intro') mouse.root.rotation.y = 0;
     show('playing');
-    canvas.requestPointerLock?.()?.catch(() => {});
+    try {
+      await canvas.requestPointerLock?.();
+    } catch {
+      drag.hidden = false;
+    }
   };
   map.onclick = () => {
     previous = state;
@@ -128,6 +138,7 @@ async function boot() {
     if (state === 'playing') show('paused');
   }
   document.addEventListener('pointerlockchange', () => {
+    drag.hidden = document.pointerLockElement === canvas;
     if (!document.pointerLockElement) pause();
   });
   addEventListener('blur', pause);
@@ -142,15 +153,20 @@ async function boot() {
     if (e.code === 'BracketLeft') audio.setVolume(audio.volume - 0.1);
     if (e.code === 'BracketRight') audio.setVolume(audio.volume + 0.1);
     keys.add(e.code);
-    if (!passage.active && e.code === 'Space' && !e.repeat) jump = true;
+    if (entrance.settled && !passage.active && e.code === 'Space' && !e.repeat) jump = true;
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('mousemove', (e) => {
-    if (state === 'playing' && !passage.active && (document.pointerLockElement || e.buttons === 1))
+    if (
+      state === 'playing' &&
+      entrance.settled &&
+      !passage.active &&
+      (document.pointerLockElement || e.buttons === 1)
+    )
       follow.rotate(e.movementX, e.movementY);
   });
   addEventListener('wheel', (e) => {
-    if (state === 'playing' && !passage.active) follow.zoom(e.deltaY);
+    if (state === 'playing' && entrance.settled && !passage.active) follow.zoom(e.deltaY);
   });
   function tick() {
     const { body } = passage;
@@ -205,10 +221,9 @@ async function boot() {
       show('won');
     }
   }
-  let last = performance.now(),
-    accumulator = 0;
   renderer.setAnimationLoop((now) => {
-    const elapsed = Math.min(0.1, (now - last) / 1000);
+    const seconds = Math.max(0, (now - last) / 1000);
+    const elapsed = Math.min(0.1, seconds);
     last = now;
     if (overviewRendered) return;
     if (state === 'review') {
@@ -216,20 +231,32 @@ async function boot() {
       review!.render(elapsed);
       return;
     }
-    if (state === 'playing') accumulator += elapsed;
+    const opening = !entrance.settled;
+    if (state === 'playing') {
+      if (opening) {
+        entrance.advance(reducedMotion.matches ? game.introDuration : seconds);
+        hud.hidden = !entrance.settled;
+      } else accumulator += elapsed;
+    }
     while (accumulator >= game.step && state === 'playing') {
       tick();
       accumulator -= game.step;
     }
     const { body } = passage;
     const pos = mouse.root.position;
-    if (state === 'intro') mouse.animate(elapsed);
+    camera.clearViewOffset();
+    if (state !== 'house') {
+      follow.follow(camera, mouse.root, body.clearance, state === 'playing' ? elapsed : 0);
+      if (opening) {
+        entrance.frame(camera, mouse.root, portrait);
+        if (state !== 'paused') mouse.animate(seconds);
+      }
+    }
     const ground = body.rayDistance(pos, new T.Vector3(0, -1, 0), 2);
     shadow.position.set(pos.x, pos.y - ground + 0.016, pos.z);
     shadow.rotation.z = mouse.root.rotation.y;
     shadow.material.opacity = 0.42 * (1 - T.MathUtils.smoothstep(ground, game.radius, 1));
     shadow.visible = ground < 1 && state !== 'house';
-    camera.clearViewOffset();
     if (state === 'house') {
       const center = new T.Vector3(177, 130, 320);
       camera.position
@@ -238,19 +265,7 @@ async function boot() {
         .multiplyScalar(Math.max(1100, 800 / camera.aspect))
         .add(center);
       camera.lookAt(center);
-    } else if (state === 'intro') {
-      camera.position.copy(pos).add(new T.Vector3(-1.45, 0.45, 3.45));
-      camera.lookAt(pos);
-      camera.setViewOffset(
-        innerWidth,
-        innerHeight,
-        -innerWidth * 0.235,
-        -innerHeight * 0.14,
-        innerWidth,
-        innerHeight,
-      );
-    } else {
-      follow.follow(camera, mouse.root, body.clearance, state === 'playing' ? elapsed : 0);
+    } else if (entrance.settled) {
       const clue = explorationHint(pos.y, body === pipes.body, canTakeCheese, nearby);
       if (hint.textContent !== clue) hint.textContent = clue;
       if (body === pipes.body) {
@@ -259,7 +274,7 @@ async function boot() {
         return;
       }
     }
-    if (state === 'playing') {
+    if (state === 'playing' && entrance.settled) {
       clues.update(houseTime);
       animateHouse(houseTime);
     }

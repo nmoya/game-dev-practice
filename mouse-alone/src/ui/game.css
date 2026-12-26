@@ -21,10 +21,11 @@ main {
   padding: 0 8vw;
   display: flex;
   align-items: flex-start;
-  justify-content: center;
+  justify-content: safe center;
+  overflow: auto;
   background:
     linear-gradient(90deg, #1c1111ed, #211412a6 33%, transparent 68%),
-    linear-gradient(0deg, #241612a6, transparent 19%);
+    linear-gradient(0deg, #241612ee, transparent 22%);
   flex-direction: column;
 }
 [hidden] {
@@ -49,47 +50,12 @@ main.won {
   filter: drop-shadow(0 0 24px #ffae3566);
   margin-bottom: 2vh;
 }
-#victory .chapter {
-  justify-content: center;
-}
-#victory .chapter::before,
-#victory .chapter::after {
-  content: '';
-  width: min(8vw, 62px);
-  height: 1px;
-  background: currentColor;
-  opacity: 0.65;
-}
-#victory p {
-  max-width: none;
-}
-.chapter,
-small {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.23em;
-  text-transform: uppercase;
-  color: #ffca68;
-}
-svg {
-  width: 37px;
-}
-.chapter:after {
-  content: '';
-  height: 1px;
-  width: 62px;
-  background: currentColor;
-  opacity: 0.65;
-}
 h1 {
   font:
     bold clamp(68px, min(11vw, 16vh), 180px)/0.82 Georgia,
     serif;
   letter-spacing: -0.07em;
-  margin: 3.5vh 0 0 -0.05em;
+  margin: 0 0 0 -0.05em;
 }
 em {
   font-weight: normal;
@@ -111,6 +77,11 @@ button {
 }
 button:hover {
   background: #ffdf95;
+}
+button:focus-visible {
+  outline: 3px solid #fff4d9;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 8px #241912;
 }
 #play:enabled:after {
   content: ' →';
@@ -164,19 +135,34 @@ aside {
 }
 small {
   font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.23em;
+  text-transform: uppercase;
+  color: #ffca68;
+}
+@media (prefers-reduced-motion: no-preference) {
+  aside {
+    animation: reveal 0.35s ease-out;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
 }
 @media (max-width: 780px), (max-height: 550px) {
   footer {
     display: none;
   }
   main {
-    background: linear-gradient(90deg, #211412dd, transparent);
+    background: linear-gradient(90deg, #211412ed, #21141299 36%, transparent 68%);
     padding: 5vw;
   }
   h1 {
     font-size: min(19vw, 15vh);
   }
-  p {
+  #briefing p {
     max-width: 48vw;
   }
 }

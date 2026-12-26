@@ -1,6 +1,8 @@
 # Architecture
 
-`src/main.ts` wires the DOM, input, Three.js rendering and Rapier. Intro, pause, overview and victory stop the simulation. Gameplay accumulates elapsed time in 1/60 s steps, capped at 100 ms per frame to bound catch-up after a stall.
+`src/main.ts` wires the DOM, input, Three.js rendering and Rapier. Intro, pause, inspection and victory stop the simulation. Gameplay accumulates elapsed time in 1/60 s steps, capped at 100 ms per frame to bound catch-up after a stall.
+
+`src/camera/entrance.ts` frames the live spawn from mouse height. Start requests pointer lock immediately, then fades the portrait light, turn and framing into the collision-aware follow pose over `game.introDuration` seconds. Pause and inspection hold that progress. The objective and gameplay unlock at handoff; menu and transition time never enter the physics accumulator.
 
 ## House coordinates
 

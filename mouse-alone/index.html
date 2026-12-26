@@ -10,9 +10,8 @@
     <canvas aria-label="Mouse Alone — Domus house"></canvas>
     <main>
       <div id="briefing">
-        <div class="chapter"><svg viewBox="0 0 42 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M3 16 21 3l18 13M9 12v17h8v-6a4 4 0 0 1 8 0v6h8V12"/></svg>Chapter 01</div>
         <h1>Mouse<br><em>Alone</em></h1>
-        <p>There’s cheese on the bed. How will you get up there?</p>
+        <p>Something smells like cheese…</p>
       </div>
       <div id="victory">
         <svg viewBox="0 0 160 110" aria-hidden="true">
@@ -22,7 +21,6 @@
           <g fill="#cf6b19"><circle cx="53" cy="79" r="8"/><circle cx="81" cy="66" r="5"/><circle cx="104" cy="76" r="10"/></g>
           <g fill="#ec9823"><ellipse cx="93" cy="35" rx="9" ry="5"/><ellipse cx="68" cy="46" rx="6" ry="3"/></g>
         </svg>
-        <div class="chapter">Chapter 01 complete</div>
         <h1>Victory<em>!</em></h1>
         <p>You found the cheese!</p>
       </div>
@@ -32,8 +30,9 @@
     </main>
     <aside hidden aria-labelledby="objective">
       <small id="objective">Objective</small>
-      <strong>Explore the house and find a way to reach the cheese on the bed.</strong>
+      <strong>Find the cheese on the bed.</strong>
       <span id="hint" aria-live="polite"></span>
+      <span id="drag">Drag to look around.</span>
     </aside>
     <button id="back" hidden>← Back</button>
     <script type="module" src="./src/main.ts"></script>

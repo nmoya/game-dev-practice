@@ -13,7 +13,9 @@ make dev
 
 Open the URL Vite prints in a WebGL 2 browser. The green `[mouse-alone]` prompt identifies the shell. First entry fetches the pinned tools and runs `npm ci`; subsequent entries reuse the install until the manifests change.
 
-Choose **Start game**. Move with WASD, hold Shift to sprint, jump with Space. Move the mouse to look around (drag if pointer lock is unavailable), scroll to zoom, and press Esc to pause. **View house** shows all four levels; the stairs connect the entrance, living floor, bedroom floor and roof. Walk straight onto a flight to climb automatically.
+Press Enter on **Start game** or click it. The mouse turns toward the stairs and the objective appears as the camera settles. Reduced motion skips the camera move. Tab through the menu to **View house** for all four levels; press Esc or choose **Back** to return.
+
+Move with WASD, hold Shift to sprint, jump with Space. Move the mouse to look around (drag if pointer lock is unavailable), scroll to zoom, and press Esc to pause. Walk straight onto a flight to climb automatically.
 
 During play press **M** to mute or unmute, **[** to lower the volume and **]** to raise it. Sound starts with the game and pauses with it. Listen for drips, rushing air or a low AC hum near the duct exits. The game also works without audio.
 

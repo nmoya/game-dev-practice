@@ -24,6 +24,7 @@ export const game = {
   treadDepth: 0.65,
   radius: 0.48,
   cameraDistance: 8,
+  introDuration: 1.1,
   cameraRadius: 0.14,
   cameraRecovery: 7,
   cameraLift: 0.68,
