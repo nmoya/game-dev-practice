@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { addIndoorAc } from "./indoor-ac.ts";
-import { noseButton, printSurface, tiles, wicker } from "./interior-finishes.ts";
+import { noseButton, printSurface, tiledPanel, wicker } from "./interior-finishes.ts";
+import { finishBox } from "./surface-materials.ts";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { ModelTools } from "../three-floor-model.ts";
 
@@ -24,6 +25,9 @@ function details({ mesh, box, cylinder }: ModelTools) {
     const geometry = round ? new RoundedBoxGeometry(...size, 2, round) : new THREE.BoxGeometry(...size);
     const result = mesh(parent, geometry, color);
     result.position.set(...position);
+    if (color === oak || color === walnut) finishBox(result, "wood", color);
+    if (color === chrome) finishBox(result, "metal", color);
+    if (color === porcelain) finishBox(result, "ceramic", color);
     return result;
   }
 
@@ -177,7 +181,7 @@ export function addUpperFloorFurnishings(parent: THREE.Group, tools: ModelTools)
     jambStart: number, jambEnd: number, height: number) {
     function panel(x: number, z: number, width: number, angle: number, bottom = 0) {
       const h = height - bottom;
-      const wall = new THREE.Mesh(new THREE.PlaneGeometry(width, h), tiles("#faf8f3", "#aba9a4", width, h));
+      const wall = tiledPanel(width, h, angle === -Math.PI / 2 ? z - width / 2 - front : 0, bottom);
       wall.name = "White square wall tiles";
       wall.rotation.y = angle;
       wall.position.set(x, bottom + h / 2, z);
@@ -215,7 +219,7 @@ export function addUpperFloorFurnishings(parent: THREE.Group, tools: ModelTools)
     const partition = block(bathroom, [x, 19.2, z], [3, 38.4, depth], porcelain);
     partition.name = "Tiled bathroom divider";
     for (const side of [-1, 1]) {
-      const surface = new THREE.Mesh(new THREE.PlaneGeometry(depth, 38.4), tiles("#faf8f3", "#aba9a4", depth, 38.4));
+      const surface = tiledPanel(depth, 38.4);
       surface.position.set(x + side * 1.53, 19.2, z);
       surface.rotation.y = side * Math.PI / 2;
       bathroom.add(surface);
@@ -412,11 +416,14 @@ export function addUpperFloorFurnishings(parent: THREE.Group, tools: ModelTools)
   block(bed, [116.5, 6.25, 0], [91, 2.4, 63], oak, 0.6);
   for (const x of [79, 155]) for (const z of [-27, 27])
     cylinder(bed, x, z, 1.8, 5, walnut, 0.15, 1.35);
-  block(bed, [117.5, 9.9, 0], [86.4, 5.9, 59], "#f3e7d5", 2.7);
+  function bedding(at: Point, size: Point, color: string, radius: number) {
+    finishBox(block(bed, at, size, color, radius), "fabric", color);
+  }
+  bedding([117.5, 9.9, 0], [86.4, 5.9, 59], "#f3e7d5", 2.7);
   block(bed, [74, 9.3, 0], [5.6, 18.3, 65], walnut, 1.2);
-  block(bed, [133, 13.1, 0], [56, 2.75, 60], "#b78674", 1.25);
-  block(bed, [146, 14.7, 0], [12, 0.55, 59], "#cca194", 0.22);
-  for (const z of [-14.35, 14.35]) block(bed, [90, 14.1, z], [14, 3.6, 24.8], "#f4eadb", 1.7);
+  bedding([133, 13.1, 0], [56, 2.75, 60], "#b78674", 1.25);
+  bedding([146, 14.7, 0], [12, 0.55, 59], "#cca194", 0.22);
+  for (const z of [-14.35, 14.35]) bedding([90, 14.1, z], [14, 3.6, 24.8], "#f4eadb", 1.7);
   for (const offset of [-44, 44]) {
     const table = group(bedroom, "Bedside table", [83, 0.2, bed.position.z + offset]);
     block(table, [0, 1, 0], [15.3, 2, 15.6], walnut, 0.45);

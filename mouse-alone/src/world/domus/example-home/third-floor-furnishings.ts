@@ -5,6 +5,7 @@ import { addIndoorAc } from "./indoor-ac.ts";
 import { addLivingDetails, addMixer } from "./living-details.ts";
 import { addEspressoMachine, addKitchenDetails, addPetStation } from "./kitchen-details.ts";
 import { oakTop, printSurface, wallFinishes } from "./interior-finishes.ts";
+import { finishBox } from "./surface-materials.ts";
 
 type Point = [x: number, y: number, z: number];
 const oak = "#a87143";
@@ -23,7 +24,11 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
   function block(parent: THREE.Group, position: Point, size: Point, color: string, round = 0) {
     const item = mesh(parent, round ? new RoundedBoxGeometry(...size, 2, round) : new THREE.BoxGeometry(...size), color);
     item.position.set(...position);
+    if (color === oak || color === walnut) finishBox(item, "wood", color);
     return item;
+  }
+  function upholstered(parent: THREE.Group, at: Point, size: Point, color: string, radius: number) {
+    return finishBox(block(parent, at, size, color, radius), "fabric", color);
   }
   function oval(parent: THREE.Group, position: Point, scale: Point, color: string) {
     const item = mesh(parent, new THREE.SphereGeometry(1, 16, 10), color);
@@ -183,8 +188,8 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
       block(chair, [-0.5, 13.1, side * 12.2], [23.9, 1.6, 2.8], oak, 0.64);
     }
     block(chair, [0.2, 6.4, 0], [24.9, 2.2, 25.5], walnut, 0.65);
-    block(chair, [1.1, 8.7, 0], [24.4, 4.2, 21.7], "#cdb091", 1.9);
-    block(chair, [-10.1, 14.6, 0], [5.4, 15.3, 23.2], "#d9bea0", 2.35).rotation.z = 0.22;
+    upholstered(chair, [1.1, 8.7, 0], [24.4, 4.2, 21.7], "#cdb091", 1.9);
+    upholstered(chair, [-10.1, 14.6, 0], [5.4, 15.3, 23.2], "#d9bea0", 2.35).rotation.z = 0.22;
   }
 
   const counter = group(parent, "Kitchen wall counters", [0, 0, 0]);
@@ -275,13 +280,13 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
   for (const x of [-14, 14]) for (const z of [-34, 34]) {
     block(couch, [x, 1.75, z], [2, 3.5, 2], graphite, 0.35);
   }
-  block(couch, [0, 5.85, 0], [43, 4.9, 88], "#dfd5c4", 2.1);
-  block(couch, [-18.5, 13.15, 0], [6, 15.7, 87.6], "#e9e0d1", 2.6);
-  block(couch, [2.4, 10.6, 0], [37.4, 5.6, 76.8], "#fbf6eb", 2.65).name = "Cream bench cushion";
+  upholstered(couch, [0, 5.85, 0], [43, 4.9, 88], "#dfd5c4", 2.1);
+  upholstered(couch, [-18.5, 13.15, 0], [6, 15.7, 87.6], "#e9e0d1", 2.6);
+  upholstered(couch, [2.4, 10.6, 0], [37.4, 5.6, 76.8], "#fbf6eb", 2.65).name = "Cream bench cushion";
   for (const z of [-19.1, 19.1]) {
-    block(couch, [-13.5, 16.2, z], [7, 11.4, 38], "#f5eee2", 2.8).rotation.z = -0.16;
+    upholstered(couch, [-13.5, 16.2, z], [7, 11.4, 38], "#f5eee2", 2.8).rotation.z = -0.16;
   }
-  for (const z of [-41.1, 41.1]) block(couch, [-0.25, 12.15, z], [41.5, 10.8, 5.4], "#eee6d8", 2.45);
+  for (const z of [-41.1, 41.1]) upholstered(couch, [-0.25, 12.15, z], [41.5, 10.8, 5.4], "#eee6d8", 2.45);
 
   const storage = group(parent, "Floor 3 storage furnishings", [0, 0, 0]);
   const litter = group(storage, "Self-cleaning litter robot", [226, 0.15, 547]);

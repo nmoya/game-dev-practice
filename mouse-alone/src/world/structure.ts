@@ -2,15 +2,21 @@ import * as T from 'three';
 import type { Box } from './domus/floorplan-data.ts';
 import { rise, shaft } from '../config/game.ts';
 import { entranceLanding } from './domus/example-home/room-layout.ts';
+import { finishBox, surfaceMaterial } from './domus/example-home/surface-materials.ts';
 
 const plaster = 0xe3c9aa;
 const ceiling = rise - 2;
-function block(parent: T.Group, [x, z, r, b]: Box, bottom: number, top: number, color: number) {
-  const mesh = new T.Mesh(
-    new T.BoxGeometry(r - x, top - bottom, b - z),
-    new T.MeshStandardMaterial({ color }),
-  );
+function block(
+  parent: T.Group,
+  [x, z, r, b]: Box,
+  bottom: number,
+  top: number,
+  color: number,
+  finish: 'wood' | 'plaster' = 'plaster',
+) {
+  const mesh = new T.Mesh(new T.BoxGeometry(r - x, top - bottom, b - z), surfaceMaterial(finish, color));
   mesh.position.set((x + r) / 2, (top + bottom) / 2, (z + b) / 2);
+  finishBox(mesh, finish, color);
   mesh.castShadow = mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
@@ -58,12 +64,7 @@ function cutFloor(level: T.Group, index: number) {
           part.material.color.getHex(),
         );
     }
-    if (
-      !['Hallway', 'Continuous parquet beneath room thresholds', 'Landing', 'Roof stairs'].includes(
-        part.name,
-      )
-    )
-      continue;
+    if (!['Hallway', 'Landing', 'Roof stairs'].includes(part.name)) continue;
     const shape = part.geometry.parameters.shapes as T.Shape;
     const path = new T.Path();
     path.moveTo(x, -z);
@@ -127,7 +128,7 @@ function enclose(level: T.Group, index: number) {
     part.scale.y = (height - base) / h;
     part.position.y = (height + base) / 2;
     const fireplaceWall = index === 1 && x === 67;
-    part.material = new T.MeshStandardMaterial({ color: fireplaceWall ? 0xeee1cb : plaster });
+    finishBox(part, 'plaster', fireplaceWall ? 0xeee1cb : plaster);
   }
   for (const [bounds, base] of infill[index]) {
     block(level, bounds, base, height, plaster);
@@ -151,10 +152,11 @@ function enclose(level: T.Group, index: number) {
     ]) {
       const slope = new T.Mesh(
         new T.ExtrudeGeometry(pitch, { depth: right - left, bevelEnabled: false }),
-        new T.MeshStandardMaterial({ color: plaster }),
+        surfaceMaterial('plaster', plaster),
       );
       slope.rotation.y = Math.PI / 2;
       slope.position.set(left, 0, 550);
+      finishBox(slope, 'plaster', plaster);
       slope.castShadow = slope.receiveShadow = true;
       slope.name = 'Sloped bedroom wall';
       level.add(slope);
@@ -184,8 +186,8 @@ function flight(level: T.Group, fenced: boolean) {
   for (let i = 0; i < count; i++) {
     const end = b - i * run;
     const top = (i + 1) * step;
-    block(stairs, [x, end - run, r, end], top - 2 * step, top, i % 2 ? 0xa56539 : 0xb67746);
-    block(stairs, [x, end - 0.18, r, end], top - 0.09, top + 0.01, 0xe3b678);
+    block(stairs, [x, end - run, r, end], top - 2 * step, top, i % 2 ? 0xa56539 : 0xb67746, 'wood');
+    block(stairs, [x, end - 0.18, r, end], top - 0.09, top + 0.01, 0xe3b678, 'wood');
   }
   // Guard the long edges while leaving both landings open.
   for (const side of [x, r]) {
@@ -201,9 +203,9 @@ function flight(level: T.Group, fenced: boolean) {
     for (let i = 0; i <= 16; i++) {
       const center = z + spacing * i;
       const half = i % 8 === 0 ? 0.9 : 0.55;
-      block(fence, [side - half, center - half, side + half, center + half], 0, 18, white);
+      block(fence, [side - half, center - half, side + half, center + half], 0, 18, white, 'wood');
     }
-    for (const y of [0, 17]) block(fence, [side - 1, z, side + 1, b], y, y + 2, white);
+    for (const y of [0, 17]) block(fence, [side - 1, z, side + 1, b], y, y + 2, white, 'wood');
   }
 }
 

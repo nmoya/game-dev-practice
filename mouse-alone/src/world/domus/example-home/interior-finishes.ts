@@ -1,4 +1,5 @@
 import * as T from "three";
+import { sharedFinish, surfaceMaps } from "./surface-materials.ts";
 
 export function printSurface(parent: T.Group, file: string, width: number, height: number,
   at: [number, number, number], angle = Math.PI / 2) {
@@ -33,7 +34,7 @@ function finish(base: string, draw: (ctx: CanvasRenderingContext2D) => void, u =
   return new T.MeshStandardMaterial({ map, roughness: 0.64 });
 }
 
-export function noseButton() {
+export const noseButton = sharedFinish(() => {
   return finish("#fff1d2", ctx => {
     ctx.scale(1, 8 / 1.8);
     ctx.fillStyle = "#492b19";
@@ -42,9 +43,9 @@ export function noseButton() {
     ctx.textBaseline = "middle";
     ctx.fillText("Tap nose to buy", 256, 58, 492);
   });
-}
+});
 
-export function trainMatrix() {
+export const trainMatrix = sharedFinish(() => {
   const panel = finish("#101315", ctx => {
     ctx.font = "bold 54px monospace";
     ctx.textAlign = "center";
@@ -64,20 +65,39 @@ export function trainMatrix() {
   panel.emissiveMap = panel.map;
   panel.emissive.setHex(0xffffff);
   return panel;
+});
+
+function tile(color: string, grout: string, repeat: number) {
+  const size = 128;
+  const pixels = new Uint8Array(size * size * 4);
+  const relief = new Uint8Array(size * size);
+  const glaze = new T.Color(color).convertLinearToSRGB();
+  const joint = new T.Color(grout).convertLinearToSRGB();
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const edge = Math.min(x, y, size - x - 1, size - y - 1);
+    const ripple = Math.sin(x * 0.19) * Math.sin(y * 0.24);
+    const shade = edge < 2 ? joint : glaze;
+    const i = y * size + x;
+    const light = 253 + 2 * ripple;
+    pixels.set([shade.r * light, shade.g * light, shade.b * light, 255], i * 4);
+    relief[i] = Math.min(180, 32 + edge * 38) + ripple * 8;
+  }
+  const maps = surfaceMaps("Glazed square tile", size, pixels, relief, repeat);
+  return new T.MeshStandardMaterial({ ...maps, roughness: 0.37, bumpScale: 0.075 });
 }
 
-export function tiles(color: string, grout: string, width: number, height: number) {
-  return finish(color, ctx => {
-    ctx.strokeStyle = grout;
-    ctx.lineWidth = 19;
-    ctx.strokeRect(0, 0, 512, 512);
-    ctx.strokeStyle = "#ffffff28";
-    ctx.lineWidth = 5;
-    ctx.strokeRect(12, 12, 488, 488);
-  }, width / 8, height / 8);
+export const slateTiles = sharedFinish(() => tile("#222426", "#777671", 1 / 8));
+const whiteTiles = sharedFinish(() => tile("#faf8f3", "#aba9a4", 1 / 8));
+
+export function tiledPanel(width: number, height: number, left = 0, bottom = 0) {
+  const geometry = new T.PlaneGeometry(width, height);
+  const { position, uv } = geometry.attributes;
+  for (let i = 0; i < uv.count; i++)
+    uv.setXY(i, left + width / 2 + position.getX(i), bottom + height / 2 + position.getY(i));
+  return new T.Mesh(geometry, whiteTiles());
 }
 
-export function speakerGrille() {
+export const speakerGrille = sharedFinish(() => {
   return finish("#462819", ctx => {
     ctx.fillStyle = "#ae8157";
     for (let y = 0; y < 512; y += 14) for (let x = 0; x < 512; x += 8)
@@ -88,9 +108,9 @@ export function speakerGrille() {
     ctx.font = "italic bold 73px cursive";
     ctx.fillText("Marshall", 256, 180);
   });
-}
+});
 
-export function wicker() {
+export const wicker = sharedFinish(() => {
   return finish("#805633", ctx => {
     for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) {
       ctx.save();
@@ -103,9 +123,9 @@ export function wicker() {
       ctx.restore();
     }
   }, 2, 2);
-}
+});
 
-export function oakTop() {
+export const oakTop = sharedFinish(() => {
   return finish("#bc8856", ctx => {
     // Long cut grain, deflected around knots in each glued board.
     for (let board = 0; board < 8; board++) {
@@ -127,9 +147,9 @@ export function oakTop() {
       }
     }
   });
-}
+});
 
-function flamingos() {
+const flamingos = sharedFinish(() => {
   return finish("#436953", ctx => {
     for (let row = 0; row < 2; row++) for (let col = -1; col <= 2; col++) {
       ctx.save();
@@ -163,7 +183,7 @@ function flamingos() {
       ctx.restore();
     }
   }, 162 / 48, 1);
-}
+});
 
 export function wallFinishes(parent: T.Group) {
   for (const [width, x, z, angle] of [
@@ -186,7 +206,7 @@ export function wallFinishes(parent: T.Group) {
     [263.5, 315.94, 55, Math.PI], [211, 315.94, 2, Math.PI],
     [210.06, 299, 34, Math.PI / 2],
   ]) {
-    const border = new T.Mesh(new T.PlaneGeometry(width, 24), tiles("#faf8f3", "#aba9a4", width, 24));
+    const border = tiledPanel(width, 24, angle === Math.PI ? 291 - x - width / 2 : 0);
     border.name = "White bathroom wall tiles";
     border.rotation.y = angle;
     border.position.set(x, 12, z);

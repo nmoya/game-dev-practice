@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { addCurledCat } from "./sleeping-cat-model.ts";
 import { addIndoorAc } from "./indoor-ac.ts";
 import { printSurface, trainMatrix } from "./interior-finishes.ts";
+import { finishBox } from "./surface-materials.ts";
 
 type MeshFactory = (group: THREE.Group, geometry: THREE.BufferGeometry, color: string) => THREE.Mesh;
 type Point = [x: number, y: number, z: number];
@@ -35,7 +36,10 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
   }
 
   function box(parent: THREE.Group, position: Point, [w, h, d]: Point, color: string, round = 0) {
-    return part(parent, round ? new RoundedBoxGeometry(w, h, d, 2, round) : new THREE.BoxGeometry(w, h, d), color, position);
+    const item = part(parent, round ? new RoundedBoxGeometry(w, h, d, 2, round) : new THREE.BoxGeometry(w, h, d), color, position);
+    if (color === walnut || color === darkWood) finishBox(item, "wood", color);
+    if (color === steel) finishBox(item, "metal", color);
+    return item;
   }
 
   function cylinder(parent: THREE.Group, position: Point, radius: number, height: number, color: string, bottom = radius) {

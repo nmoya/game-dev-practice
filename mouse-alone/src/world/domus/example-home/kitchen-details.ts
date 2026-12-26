@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { Tools } from "./living-details.ts";
 import { speakerGrille, wicker } from "./interior-finishes.ts";
+import { surfaceMaterial } from "./surface-materials.ts";
 
 const charcoal = "#29292c";
 const porcelain = "#f4f1e7";
@@ -12,7 +13,7 @@ function turned(profile: number[][]) {
 }
 
 export function addEspressoMachine(base: T.Group, { block, cylinder, mesh }: Pick<Tools, "block" | "mesh" | "cylinder">) {
-  const chrome = new T.MeshStandardMaterial({ color: "#e1e3e3", metalness: 0.48, roughness: 0.24 });
+  const chrome = surfaceMaterial("metal", "#e1e3e3");
   const wood = "#8b4827";
   block(base, [0, 0.7, 0], [13, 1.4, 15.4], charcoal, 0.46);
   block(base, [2.4, 5.3, 0], [7.6, 8, 14.8], steel, 0.55).material = chrome;
@@ -42,7 +43,7 @@ export function addPetStation(parent: T.Group, { group, block, mesh, cylinder }:
     block(cabinet, [x, 1, z], [1, 2, 1], charcoal);
   block(cabinet, [0, 9, 0], [13, 14, 23], "#494f4c", 0.25);
   block(cabinet, [0.35, 16.4, 0], [13.7, 0.8, 23.5], "#b48051", 0.15);
-  const metal = new T.MeshStandardMaterial({ color: steel, roughness: 0.38, metalness: 0.46 });
+  const metal = surfaceMaterial("metal", steel);
   for (const side of [-1, 1]) {
     block(cabinet, [6.8, 9, side * 5.65], [0.65, 13.5, 11], "#b48051", 0.15);
     block(cabinet, [7.13, 9, side * 5.65], [0.12, 11.4, 8.8], "#97633c", 0.06);

@@ -12,7 +12,9 @@ On floor 4, a full-height plaster wall separates Marilia's office (Right office 
 
 On floor 3, +Y is up, X/Z are plan coordinates and initial forward is −Z. One unit is approximately 5 cm, based on the 16-unit dining table height. Spawn and goal are in `src/config/game.ts`. After refreshing the Domus snapshot, verify the level index, units, room names and collision tests.
 
-Floors 3 and 4 have waist-high white railings on the hall side of the stairs and full walls opposite. The storage window spans X = 228–266 and Y = 13–43; the bedroom window spans X = 163–196 and Y = 20–43. `structure.ts` supplies their sills and lintels. The raised bed leaves a passage under the frame but exceeds the mouse's normal jump height. `interior-finishes.ts` draws wallpaper, bathroom tiles, wicker, speaker grille and tabletop grain on canvases in the browser and uses solid colors in headless tests.
+Floors 3 and 4 have waist-high white railings on the hall side of the stairs and full walls opposite. The storage window spans X = 228–266 and Y = 13–43; the bedroom window spans X = 163–196 and Y = 20–43. `structure.ts` supplies their sills and lintels. The raised bed leaves a passage under the frame but exceeds the mouse's normal jump height.
+
+`surface-materials.ts` caches deterministic color and relief textures by finish and materials by finish and tint. Treat shared materials and maps as read-only. `finishBox` projects UVs at plan scale after placement and sizing, running wood grain along the longer face dimension. Floor polygons and flush threshold strips share plan-space UVs. `interior-finishes.ts` uses data textures for glazed tiles and cached browser canvases for wallpaper, wicker, speaker grille and tabletop grain, with solid colors for canvas finishes in headless tests.
 
 The framed prints and kitchen backsplash use WebP textures in `public/assets/`. To regenerate them, place the original `1.JPG`–`5.JPG`, `8.JPG`, `9.JPG` and `kitchen.png` in `reviews/refs/` and run `nix develop --command bash tools/paintings.sh`.
 

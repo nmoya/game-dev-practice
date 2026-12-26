@@ -1,12 +1,14 @@
 import * as THREE from "three";
 import type { ModelTools } from "../three-floor-model.ts";
+import { sharedFinish, surfaceMaps, surfaceMaterial } from "./surface-materials.ts";
 
-function weatheredDecking() {
+const weatheredDecking = sharedFinish(() => {
   const width = 512;
   const height = 512;
   const rows = 16;
   const boards = 3;
   const pixels = new Uint8Array(width * height * 4);
+  const relief = new Uint8Array(width * height);
   for (let y = 0; y < height; y++) {
     const across = (y + 0.5) * rows / height;
     const row = Math.floor(across);
@@ -23,24 +25,16 @@ function weatheredDecking() {
       const grain = 4 * Math.sin(rib * 139 + Math.sin(along * 8 * Math.PI + seed) * 2);
       const tint = wear + grain - 8 * groove - (sideGap || endGap ? 32 : 0);
       const offset = (y * width + x) * 4;
+      relief[y * width + x] = sideGap || endGap ? 22 : 155 - groove * 53 + grain * 4;
       pixels[offset] = 132 + tint;
       pixels[offset + 1] = 126 + tint;
       pixels[offset + 2] = 115 + tint;
       pixels[offset + 3] = 255;
     }
   }
-  const map = new THREE.DataTexture(pixels, width, height);
-  map.name = "Weathered grooved roof decking";
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(1 / (boards * 126), 1 / (rows * 11));
-  map.magFilter = THREE.LinearFilter;
-  map.minFilter = THREE.LinearMipmapLinearFilter;
-  map.generateMipmaps = true;
-  map.anisotropy = 4;
-  map.needsUpdate = true;
-  return new THREE.MeshStandardMaterial({ map, roughness: 0.93 });
-}
+  const maps = surfaceMaps("Weathered grooved roof decking", width, pixels, relief, 1 / (boards * 126), 1 / (rows * 11));
+  return new THREE.MeshStandardMaterial({ ...maps, roughness: 0.89, bumpScale: 0.14 });
+});
 
 type Point = [x: number, z: number];
 type Part = [x: number, y: number, z: number, width: number, height: number, depth: number];
@@ -78,7 +72,7 @@ export function dressRoofTerrace(level: THREE.Group, fixtures: THREE.Group, { bo
   const fence = new THREE.Group();
   fence.name = "Open galvanized roof railings";
   fixtures.add(fence);
-  const metal = new THREE.MeshStandardMaterial({ color: "#b1bab9", roughness: 0.53, metalness: 0.27 });
+  const metal = surfaceMaterial("metal", "#b1bab9");
   const runs: Point[][] = [
     // End the perimeter fencing at the chimney footprints.
     [[322, 423], [322, 458], [18, 458], [18, 263]],

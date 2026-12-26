@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { ModelTools } from "../three-floor-model.ts";
+import { finishBox, surfaceMaterial } from "./surface-materials.ts";
 
 type Point = [number, number, number];
 export type Tools = Pick<ModelTools, "mesh" | "cylinder" | "lamp"> & {
@@ -28,7 +29,7 @@ export function addMixer(base: T.Group, { block, cylinder, mesh }: Omit<Tools, "
   }
   const profile = [[0, 0.9], [1.35, 0.9], [2, 1.7], [2.4, 3.8], [2.2, 3.8], [1.8, 1.85], [0, 1.2]];
   const bowl = mesh(base, new T.LatheGeometry(profile.map(([r,y]) => new T.Vector2(r,y)), 32), steel);
-  bowl.material = new T.MeshStandardMaterial({ color: steel, roughness: 0.28, metalness: 0.4 });
+  bowl.material = surfaceMaterial("metal", steel);
   bowl.position.z = -1.35;
   mesh(base, new T.TorusGeometry(0.86, 0.16, 8, 18), steel).position.set(-2.27, 2.6, -1.35);
 }
@@ -136,9 +137,9 @@ export function addLivingDetails(parent: T.Group, tools: Tools, glass: T.Materia
     block(table, [x, 5.65, z], [1.55, 11.3, 1.55], "#795037", 0.14);
   const rug = group(parent, "White bound wool rug", [128, 0.15, 471]);
   block(rug, [0, 0.17, 0], [54, 0.34, 86], "#e7dfd1", 0.17);
-  block(rug, [0, 0.37, 0], [52.5, 0.1, 84.5], "#fffefa", 0.05);
+  finishBox(block(rug, [0, 0.37, 0], [52.5, 0.1, 84.5], "#fffefa", 0.05), "fabric", "#fffefa");
   const breast = group(parent, "Plaster chimney breast", [70, 0, 477]);
-  block(breast, [3.7, 24, 0], [7.4, 48, 66], "#decdb7");
+  finishBox(block(breast, [3.7, 24, 0], [7.4, 48, 66], "#decdb7"), "plaster", "#decdb7");
   block(breast, [4, 1.3, 0], [8, 2.6, 67], ivory);
   for (const [x, y, z, angle] of [
     [204, 21.6, 265, 0], [204, 21.6, 329, 0], [256.3, 16.8, 462, Math.PI / 2],

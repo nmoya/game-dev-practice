@@ -1,11 +1,13 @@
 import * as THREE from "three";
+import { sharedFinish, surfaceMaps } from "./surface-materials.ts";
 
-export function layFourthFloorBoards(level: THREE.Group) {
+const longboards = sharedFinish(() => {
   const acrossCount = 16;
   const alongCount = 8;
   const width = 512;
   const height = 512;
   const pixels = new Uint8Array(width * height * 4);
+  const relief = new Uint8Array(width * height);
   for (let x = 0; x < width; x++) {
     const across = (x + 0.5) * acrossCount / width;
     const row = Math.floor(across);
@@ -24,6 +26,7 @@ export function layFourthFloorBoards(level: THREE.Group) {
       const seam = Math.min(acrossBoard, 1 - acrossBoard) < 0.028 ||
         Math.min(alongBoard, 1 - alongBoard) < 0.012;
       const shade = tone + grain - (seam ? 17 : 0);
+      relief[y * width + x] = 160 + 5 * grain - (seam ? 100 : 0);
       const pixel = (y * width + x) * 4;
       pixels[pixel] = 181 + shade;
       pixels[pixel + 1] = 138 + shade * 0.93;
@@ -32,17 +35,12 @@ export function layFourthFloorBoards(level: THREE.Group) {
     }
   }
 
-  const map = new THREE.DataTexture(pixels, width, height);
-  map.name = "Honey oak longboards";
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(1 / (acrossCount * 9.5), 1 / (alongCount * 66));
-  map.magFilter = THREE.LinearFilter;
-  map.minFilter = THREE.LinearMipmapLinearFilter;
-  map.generateMipmaps = true;
-  map.needsUpdate = true;
-  const material = new THREE.MeshStandardMaterial({ map, roughness: 0.73 });
+  const maps = surfaceMaps("Honey oak longboards", width, pixels, relief, 1 / (acrossCount * 9.5), 1 / (alongCount * 66));
+  return new THREE.MeshStandardMaterial({ ...maps, roughness: 0.61, bumpScale: 0.09 });
+});
 
+export function layFourthFloorBoards(level: THREE.Group) {
+  const material = longboards();
   for (const name of ["Left office", "Right office", "Landing", "Bedroom", "Boiler Room"]) {
     const surface = level.getObjectByName(name);
     if (surface instanceof THREE.Mesh) surface.material = material;
@@ -58,7 +56,7 @@ export function layFourthFloorBoards(level: THREE.Group) {
   const transitions = new THREE.Mesh(new THREE.ShapeGeometry(thresholds), material);
   transitions.name = "Longboards across dry-room thresholds";
   transitions.rotation.x = -Math.PI / 2;
-  transitions.position.y = 0.03;
+  transitions.position.y = level.getObjectByName("Landing")!.position.y;
   transitions.receiveShadow = true;
   transitions.raycast = () => {};
   level.add(transitions);
