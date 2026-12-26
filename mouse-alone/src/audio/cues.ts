@@ -5,6 +5,22 @@ import type { physics } from '../world/physics.ts';
 export type Motion = ReturnType<typeof physics>['motion'];
 export type Surface = 'wood' | 'tile' | 'fabric' | 'metal';
 
+const paws = {
+  fabric: { hz: 420, gain: 0.05 },
+  wood: { hz: 680, gain: 0.072 },
+  tile: { hz: 1080, gain: 0.065 },
+  metal: { hz: 1480, gain: 0.06 },
+};
+
+export function footfall(surface: Surface, landing: boolean, variation: number) {
+  const { hz, gain } = paws[surface];
+  return {
+    hz: hz * (0.9 + variation * 0.2),
+    gain: gain * (0.85 + variation * 0.3) * (landing ? 2 : 1),
+    duration: landing ? 0.15 : 0.09,
+  };
+}
+
 export function surfaces(root: Group) {
   const bounds = (name: string) => new Box3().setFromObject(root.getObjectByName(name)!);
   const tiles = ['Japanese Bathroom', 'Bathroom', 'Toilet'].map(bounds);

@@ -1,12 +1,29 @@
 import { Group, Vector3 } from 'three';
 import { expect, test } from 'vitest';
-import { movementCues, spatial, surfaces } from '../src/audio/cues.ts';
+import { footfall, movementCues, spatial, surfaces } from '../src/audio/cues.ts';
 import { sound } from '../src/audio/sound.ts';
 import { game } from '../src/config/game.ts';
 import { house } from '../src/world/house.ts';
 import { exits } from '../src/world/pipes.ts';
 
 const walk = { grounded: true, speed: game.speed, vertical: 0, placed: false };
+
+test('paw sounds vary without masking surface differences or the next sprint stride', () => {
+  let previousBand = 0;
+  for (const surface of ['fabric', 'wood', 'tile', 'metal'] as const) {
+    const soft = footfall(surface, false, 0);
+    const firm = footfall(surface, false, 1);
+    const landing = footfall(surface, true, 0);
+    expect(soft.hz).toBeGreaterThan(previousBand);
+    expect(firm.hz).toBeGreaterThan(soft.hz);
+    expect(soft.gain).toBeGreaterThan(0);
+    expect(firm.gain).toBeGreaterThan(soft.gain);
+    expect(firm.gain).toBeLessThan(landing.gain);
+    expect(firm.duration).toBeLessThan(game.audio.stride / game.sprint);
+    expect(landing.duration).toBeGreaterThan(firm.duration);
+    previousBand = firm.hz;
+  }
+});
 
 test('footfalls follow the actual house finishes and switch worlds in the ducts', () => {
   const { root, levels } = house();

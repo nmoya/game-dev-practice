@@ -57,7 +57,7 @@ The largest savings came from removing distant furniture submissions. Instancing
 
 `src/audio/sound.ts` creates a single Web Audio graph on Start, suspends it for pause and inspection, and closes it before replay. `setVolume` (0–1) and `setMuted` control the master, including the victory `munch()` cue, which fades gameplay out. If Web Audio cannot start, the simulation continues silently.
 
-`src/audio/cues.ts` tracks grounded travel and fall speed on play ticks. Room and bed bounds come from the assembled house before overview. Spatial emitters use mouse position for distance and camera yaw for stereo balance. The pipe world uses its own exit coordinates, airflow and metallic steps; a low-pass filter muffles the house. Noise buffers and oscillators are generated locally.
+`src/audio/cues.ts` tracks grounded travel and fall speed on play ticks. Room and bed bounds come from the assembled house before overview. Paw sounds use short, varied snippets of filtered noise tuned to the surface, with a low thump on landing. Spatial emitters use mouse position for distance and camera yaw for stereo balance. Continuous sounds are local to appliances and duct exits, with airflow only near the vent. The pipe world uses its own exit coordinates and a low-pass filter muffles the house. Noise buffers and oscillators are generated locally.
 
 ## Simulation
 

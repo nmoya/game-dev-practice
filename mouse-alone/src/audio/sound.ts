@@ -1,7 +1,7 @@
 import { Vector3, type Group } from 'three';
-import { game, rise } from '../config/game.ts';
+import { game } from '../config/game.ts';
 import { exits } from '../world/pipes.ts';
-import { movementCues, spatial, surfaces, type Motion } from './cues.ts';
+import { footfall, movementCues, spatial, surfaces, type Motion } from './cues.ts';
 
 function mixer(ctx: AudioContext, root: Group) {
   const surface = surfaces(root);
@@ -41,7 +41,6 @@ function mixer(ctx: AudioContext, root: Group) {
     filter.connect(output);
     const source = ctx.createBufferSource();
     source.buffer = noise;
-    source.loop = true;
     source.connect(filter);
     return source;
   }
@@ -52,30 +51,24 @@ function mixer(ctx: AudioContext, root: Group) {
     duration: number,
     end?: number,
     delay = 0,
+    attack = duration * 0.12,
   ) {
     const envelope = gain(output);
     const source = voice(envelope, hz, end === undefined);
     const start = ctx.currentTime + delay;
     const stop = start + duration;
     envelope.gain.setValueAtTime(0, start);
-    envelope.gain.linearRampToValueAtTime(volume, start + duration * 0.12);
+    envelope.gain.linearRampToValueAtTime(volume, start + attack);
     envelope.gain.exponentialRampToValueAtTime(0.00001, stop);
-    if ('frequency' in source && end) {
+    if ('buffer' in source) {
+      source.start(start, Math.random() * (noise.duration - duration));
+    } else {
       source.frequency.setValueAtTime(hz, start);
-      source.frequency.exponentialRampToValueAtTime(end, stop);
+      source.frequency.exponentialRampToValueAtTime(end ?? hz, stop);
+      source.start(start);
     }
-    source.start(start);
     source.stop(stop);
   }
-  function loop(output: AudioNode, hz: number, noisy = true) {
-    const level = gain(output);
-    voice(level, hz, noisy).start();
-    return level.gain;
-  }
-  const room = loop(house, 340);
-  const wind = loop(house, 510);
-  const air = loop(duct, 920);
-  air.value = 0.075;
   const fixture = (name: string) => root.getObjectByName(name)!.getWorldPosition(new Vector3());
   function spot(output: AudioNode, point: Vector3, range: number) {
     const stereo = ctx.createStereoPanner();
@@ -83,6 +76,11 @@ function mixer(ctx: AudioContext, root: Group) {
     const input = gain(stereo);
     return {
       input,
+      loop(hz: number, volume: number, noisy = false) {
+        const source = voice(gain(input, volume), hz, noisy);
+        if ('buffer' in source) source.loop = true;
+        source.start();
+      },
       update(position: Vector3, yaw: number) {
         const { level, pan } = spatial(point, position, yaw, range);
         fade(input.gain, level);
@@ -93,25 +91,20 @@ function mixer(ctx: AudioContext, root: Group) {
   }
   const fridge = spot(house, fixture('Tall kitchen fridge'), 94);
   const boiler = spot(house, fixture('Wall-mounted CV boiler'), 90);
-  loop(fridge.input, 116, false).value = 0.032;
-  loop(boiler.input, 430).value = 0.15;
+  fridge.loop(116, 0.032);
+  boiler.loop(145, 0.022);
   const windows = ['Living room casement', 'Bedroom casement', 'Storage casement'].map((name) =>
     spot(house, fixture(name), 110),
   );
   const vents = exits.map(({ id, x, z }) => {
     const vent = spot(duct, new Vector3(x, 1, z), game.audio.outletRange);
-    if (id === 'vent') loop(vent.input, 2300).value = 0.13;
-    if (id === 'bedroom') loop(vent.input, 185, false).value = 0.045;
+    if (id === 'vent') vent.loop(1600, 0.085, true);
+    if (id === 'bedroom') vent.loop(185, 0.045);
     return { id, ...vent };
   });
   let birdDelay = 0;
   let dripDelay = 0;
-  let time = 0;
   function tick(position: Vector3, yaw: number, inside: boolean, motion: Motion, sniffing: boolean) {
-    time += game.step;
-    const roof = inside ? 0 : Math.min(1, Math.max(0, (position.y - 2 * rise + 12) / 10));
-    fade(room, inside ? 0.027 : 0.05 * (1 - roof));
-    fade(wind, roof * (0.11 + 0.035 * Math.sin(time * 0.9)));
     fade(house.frequency, inside ? 260 : 16000);
     fade(duct.gain, inside ? 1 : 0);
     if (inside) {
@@ -137,11 +130,9 @@ function mixer(ctx: AudioContext, root: Group) {
     }
     const { step, land, sniff, squeak } = movement(motion, sniffing, game.step);
     if (step || land) {
-      const material = surface(position, inside);
-      const hz = { wood: 950, tile: 2600, fabric: 550, metal: 3200 }[material];
-      pulse(play, hz * (0.94 + Math.random() * 0.12), land ? 0.23 : 0.14, land ? 0.16 : 0.078);
-      if (material === 'metal') pulse(play, 1490, 0.035, 0.18, 1460);
-      if (land || material === 'wood') pulse(play, 245, land ? 0.07 : 0.024, 0.09, 105);
+      const paw = footfall(surface(position, inside), land, Math.random());
+      pulse(play, paw.hz, paw.gain, paw.duration, undefined, 0, 0.018);
+      if (land) pulse(play, 190, 0.036, 0.11, 95);
     }
     if (sniff) {
       pulse(play, 3900, 0.076, 0.16);
