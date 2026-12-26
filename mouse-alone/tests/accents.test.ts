@@ -9,8 +9,8 @@ import R from '@dimforge/rapier3d-compat';
 const { root, levels } = house();
 
 test.each([
-  { floor: 1, names: ['Channel surfer', 'Domino doubles'] },
-  { floor: 2, names: ['Bunny slipper stowaway', 'Yarn herder'] },
+  { floor: 1, names: ['TV remote', 'Sunrise art magazine', 'Sunset art magazine'] },
+  { floor: 2, names: ['Cardboard parcel', 'Catnip fish'] },
   { floor: 3, names: ['Off duty lifeguard', 'Hot dog queue'] },
 ])(
   'floor $floor discoveries sit on the finish and leave camera clearance intact',
@@ -32,6 +32,16 @@ test.each([
     }
   },
 );
+
+test('the remote and scattered magazines stay low and do not overlap', () => {
+  const occupied: Box3[] = [];
+  for (const name of ['TV remote', 'Sunrise art magazine', 'Sunset art magazine']) {
+    const bounds = new Box3().setFromObject(levels[1].getObjectByName(name)!, true);
+    expect(bounds.getSize(new Vector3()).y).toBeLessThan(0.6);
+    for (const other of occupied) expect(bounds.intersectsBox(other)).toBe(false);
+    occupied.push(bounds);
+  }
+});
 
 test('reading props rest separately within the oak top and cannot block the camera', () => {
   const table = root.getObjectByName('Square oak side table')!;

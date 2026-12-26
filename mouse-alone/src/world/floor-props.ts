@@ -69,44 +69,40 @@ function livingRoom(level: T.Group) {
       remote.block(row ? ivory : teal, [x, 0.47, 0.77 - row * 0.48], [0.32, 0.11, 0.24]);
     }
   }
-  remote.duck(0, 0.44, -1.53, 0.82);
-  remote.place(level, 'Channel surfer', [144, 0.57, 449], -1.32);
+  remote.place(level, 'TV remote', [144, 0.57, 449], -1.32);
 
-  const dominoes = vignette();
-  dominoes.duck(0, 0, -2);
-  for (let i = 0; i < 6; i++) {
-    const fallen = i < 3;
-    const z = fallen ? i * 2.2 : 6 + (i - 3) * 1.3;
-    dominoes.block(ink, [0, fallen ? 0.16 : 1, z], fallen ? [1, 0.32, 2] : [1, 2, 0.32]);
-    for (const sign of [-1, 1]) {
-      const pip: Point = fallen ? [0, 0.32, z + sign * 0.5] : [0, 1 + sign * 0.5, z - 0.16];
-      dominoes.oval(ivory, pip, [0.12, 0.12, 0.12]);
-    }
+  for (const issue of [
+    { name: 'Sunrise', x: 117, z: 401, yaw: 0.32, cover: teal, sun: lemon },
+    { name: 'Sunset', x: 123, z: 405, yaw: -0.21, cover: coral, sun: ivory },
+  ]) {
+    const magazine = vignette();
+    magazine.block(ivory, [0, 0.06, 0], [4, 0.12, 5.2]);
+    magazine.block(issue.cover, [0, 0.14, 0], [4, 0.04, 5.2]);
+    magazine.block(ivory, [-0.4, 0.17, -1.95], [2.6, 0.02, 0.5]);
+    magazine.oval(issue.sun, [0.55, 0.16, 0.15], [1.12, 0.03, 1.12]);
+    magazine.oval(ink, [-0.55, 0.16, 1.28], [1.25, 0.05, 0.92]);
+    magazine.place(level, `${issue.name} art magazine`, [issue.x, 0.15, issue.z], issue.yaw);
   }
-  dominoes.place(level, 'Domino doubles', [117, 0.15, 401], 0.96);
 }
 
 function bedroom(level: T.Group) {
-  const slippers = vignette();
-  for (const x of [-1.52, 1.52]) {
-    slippers.block(teal, [x, 0.2, 0], [2.4, 0.4, 5.3], 0.2);
-    slippers.oval(ivory, [x, 0.73, 1.13], [1.2, 0.69, 1.54]);
-    for (const side of [-1, 1]) {
-      slippers.oval(ivory, [x + side * 0.47, 1.64, 1], [0.28, 0.83, 0.24], -0.34);
-      slippers.oval(ink, [x + side * 0.42, 0.98, 2.45], [0.09, 0.1, 0.09]);
-    }
-    slippers.oval(coral, [x, 0.75, 2.65], [0.18, 0.12, 0.1]);
+  const box = vignette();
+  box.block(0xc89158, [0, 1.25, 0], [5.2, 2.5, 4]);
+  box.block(0xe4b879, [0, 2.14, 0], [5.24, 0.8, 0.75]);
+  box.block(ivory, [1.15, 2.52, 1.15], [1.8, 0.05, 1]);
+  for (const x of [0.6, 0.75, 1, 1.3, 1.45, 1.65]) {
+    box.block(ink, [x, 2.55, 1.15], [0.07, 0.02, 0.6]);
   }
-  slippers.duck(-1.52, 0.4, -1.37);
-  slippers.place(level, 'Bunny slipper stowaway', [173, 0.15, 491], 1.36);
+  box.place(level, 'Cardboard parcel', [173, 0.15, 491], 1.36);
 
-  const yarn = vignette();
-  yarn.oval(coral, [0, 1.25, 0], [1.23, 1.23, 1.23]);
-  for (let i = 0; i < 8; i++) {
-    yarn.oval(0xff8880, [0, 1.25, 0], [1.25, 1.25, 0.06], (i * Math.PI) / 8);
+  const fish = vignette();
+  fish.oval(teal, [0, 0.48, 0], [1.65, 0.48, 0.85]);
+  for (const side of [-1, 1]) {
+    fish.oval(teal, [-1.7, 0.3, side * 0.34], [0.55, 0.3, 0.45]);
   }
-  yarn.duck(0, 0, -2.72, 0.9);
-  yarn.place(level, 'Yarn herder', [228, 0.15, 425], -0.9);
+  fish.oval(ivory, [0.96, 0.84, 0], [0.26, 0.1, 0.26]);
+  fish.oval(ink, [1, 0.93, 0], [0.13, 0.06, 0.13]);
+  fish.place(level, 'Catnip fish', [228, 0.15, 425], -0.9);
 }
 
 function terrace(level: T.Group) {
