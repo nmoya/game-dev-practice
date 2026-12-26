@@ -9,6 +9,42 @@ import { shaft } from '../src/config/game.ts';
 const { levels } = house();
 const trim = levels.map((level) => level.getObjectsByProperty('name', 'Architectural trim'));
 
+test('balcony bays meet the plaster lintel with one surface on each side', () => {
+  const level = levels[1];
+  for (const x of [71, 219, 284]) {
+    for (const side of [-1, 1]) {
+      for (const y of [35.89, 35.91, 36.5]) {
+        const origin = level.localToWorld(new T.Vector3(x, y, 84 + 4 * side));
+        const ray = new T.Raycaster(origin, new T.Vector3(0, 0, -side), 0, 1.01);
+        const hits = ray.intersectObject(level);
+        expect(hits).toHaveLength(1);
+        expect(hits[0].distance).toBeCloseTo(1);
+      }
+    }
+  }
+});
+
+test('only the oak cap covers the bookshelf back and sides', () => {
+  const shelf = levels[1].getObjectByName('Small bookshelf')!;
+  for (const [x, z] of [
+    [-4.9, 3],
+    [-4.5, 3],
+    [1, -15.4],
+    [1, 15.4],
+  ]) {
+    const origin = shelf.localToWorld(new T.Vector3(x, 16, z));
+    const ray = new T.Raycaster(origin, new T.Vector3(0, -1, 0));
+    const [cap, support] = ray.intersectObject(shelf);
+    expect(cap.distance).toBeCloseTo(0.4);
+    expect((cap.object as T.Mesh).material.name).toBe('wood:a87143');
+    expect(support.distance).toBeCloseTo(1.4);
+  }
+  for (const x of [-4.9, 4.9]) {
+    const origin = shelf.localToWorld(new T.Vector3(x, 16, 16.03));
+    expect(new T.Raycaster(origin, new T.Vector3(0, -1, 0)).intersectObject(shelf)).toHaveLength(0);
+  }
+});
+
 function surface(floor: number, x: number, z: number, height = 4) {
   const level = levels[floor];
   const start = level.localToWorld(new T.Vector3(x, height, z));

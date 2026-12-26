@@ -1,6 +1,7 @@
 import type { Floor } from "../floorplan-data.ts";
 
 export const entranceLanding = 235;
+export const balconyLintel = 35.9;
 export const floors: Floor[] = [
   {
     label: "Floor 2 · Entree", tab: "2 · Entree",

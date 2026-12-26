@@ -4,7 +4,7 @@
 
 `src/camera/entrance.ts` frames the live spawn from mouse height. Start requests pointer lock immediately, then fades the portrait light, turn and framing into the collision-aware follow pose over `game.introDuration` seconds. Pause and inspection hold that progress. The objective and gameplay unlock at handoff; menu and transition time never enter the physics accumulator.
 
-The gameplay camera fits the follow view’s near-plane corners inside the 0.14-unit collision probe on resize. At 58° vertical FOV and 16:9 this puts the near plane at about 0.093 units (previously 0.04), with the far plane still at 3000. Wider windows need a shorter distance for the same clearance. In Firefox, fine jagged edges remained along the entrance shoe wardrobe drawer seams and the wall/skirting joint at oblique angles. Check the adjoining geometry there before increasing the near distance further.
+The gameplay camera fits the follow view’s near-plane corners inside the 0.14-unit collision probe on resize. At 58° vertical FOV and 16:9 this puts the near plane at about 0.093 units (previously 0.04), with the far plane still at 3000. Wider windows need a shorter distance for the same clearance. Fine jagged edges at oblique angles in the entrance are not evidence of overlapping faces: the shoe wardrobe drawer fronts have a 0.45-unit gap and the skirting projects one unit from the wall in entrance plan coordinates.
 
 ## House coordinates
 

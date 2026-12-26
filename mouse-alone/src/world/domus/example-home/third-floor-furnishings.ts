@@ -7,6 +7,7 @@ import { addEspressoMachine, addKitchenDetails, addPetStation } from "./kitchen-
 import { oakTop, printSurface, wallFinishes } from "./interior-finishes.ts";
 import { finishBox } from "./surface-materials.ts";
 import { detail, furniture } from "./furniture.ts";
+import { balconyLintel } from "./room-layout.ts";
 
 type Point = [x: number, y: number, z: number];
 const oak = "#a87143";
@@ -56,11 +57,11 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
   const solidLeft = islandCenterX - 26.75;
   const solidRight = islandCenterX + 17.5;
   const counterEdge = 271.25;
-  box(glazing, [66, -3, 73, 3], 37, "#d4b99a");
-  const solidBay = box(glazing, [solidLeft, -3, solidRight, 3], 37, "#d4b99a");
+  box(glazing, [66, -3, 73, 3], balconyLintel, "#d4b99a");
+  const solidBay = box(glazing, [solidLeft, -3, solidRight, 3], balconyLintel, "#d4b99a");
   solidBay.name = "Solid balcony wall section";
-  box(glazing, [counterEdge, -3, 294, 3], 37, "#d4b99a");
-  for (const y of [1, 34.9]) {
+  box(glazing, [counterEdge, -3, 294, 3], balconyLintel, "#d4b99a");
+  for (const y of [1, balconyLintel - 1]) {
     for (const [left, right] of [[73, solidLeft], [solidRight, counterEdge]]) {
       block(glazing, [(left + right) / 2, y, 0], [right - left, 2, 3.2], graphite);
     }
@@ -436,9 +437,12 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
   const feature = group(parent, "Fireplace wall without a fireplace", [0, 0, 154]);
   block(feature, [71, 24, 0], [2, 48, 57], "#eee1cb", 0.16);
   const bookcase = group(feature, "Small bookshelf", [77, 0.15, 0]);
-  block(bookcase, [-4.5, 7.8, 0], [1, 15.6, 32], walnut);
-  for (const z of [-15.4, 15.4]) block(bookcase, [0, 7.8, z], [9.5, 15.6, 1.3], oak);
-  for (const y of [1.2, 7.9, 15.1]) block(bookcase, [0, y, 0], [10, 1.0, 32], oak);
+  const capBottom = 14.6;
+  block(bookcase, [-4.5, capBottom / 2, 0], [1, capBottom, 32], walnut);
+  for (const z of [-15.4, 15.4]) block(bookcase, [0, capBottom / 2, z], [9.5, capBottom, 1.3], oak);
+  for (const y of [1.2, 7.9]) block(bookcase, [0, y, 0], [10, 1.0, 32], oak);
+  block(bookcase, [0, capBottom + 0.5, 0], [9.5, 1, 32.1], oak);
+  for (const x of [-4.875, 4.875]) block(bookcase, [x, capBottom + 0.5, 0], [0.25, 1, 32], oak);
   for (const y of [1.7, 8.4]) {
     for (let i = 0; i < 7; i++) {
       const height = 3.5 + (i % 3) * 0.65;

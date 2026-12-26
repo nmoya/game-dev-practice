@@ -2,7 +2,7 @@ import * as T from 'three';
 import type { Box } from './domus/floorplan-data.ts';
 import { entranceFoot, rise, shaft, skirtWidth } from '../config/game.ts';
 import { addTrim } from './trim.ts';
-import { entranceLanding } from './domus/example-home/room-layout.ts';
+import { balconyLintel, entranceLanding } from './domus/example-home/room-layout.ts';
 import { finishBox, surfaceMaterial } from './domus/example-home/surface-materials.ts';
 
 const plaster = 0xe3c9aa;
@@ -134,7 +134,7 @@ function enclose(level: T.Group, index: number) {
     block(level, bounds, base, height, plaster);
     if (sill) block(level, bounds, 0, sill, plaster);
   }
-  if (index === 1) block(level, [66, 81, 294, 87], 35.9, height, plaster);
+  if (index === 1) block(level, [66, 81, 294, 87], balconyLintel, height, plaster);
   if (index === 2) {
     block(level, [86, 29, 159, 35], 0, 7, plaster);
     // Pitched wall returns on either side of the window recess.
