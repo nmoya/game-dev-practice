@@ -3,6 +3,7 @@ import R from '@dimforge/rapier3d-compat';
 import { explorationHint } from './ui/hint.ts';
 import { outlets, pipeExit, pipeMaze } from './world/pipes.ts';
 import { house } from './world/house.ts';
+import { houseRenderer, mouseShadow } from './world/house-renderer.ts';
 import { createLighting } from './world/lighting.ts';
 import { physics } from './world/physics.ts';
 import { game } from './config/game.ts';
@@ -37,6 +38,7 @@ async function boot() {
   scene.background = new T.Color(0xdce9f5);
   const haze = new T.FogExp2(0xb9a899, 0.0016);
   const { root, levels, lamps, overview: setOverview, updateFixtures } = house();
+  const renderHouse = houseRenderer(renderer, scene, levels);
   const lighting = createLighting(root, lamps);
   const { inside, destinations } = outlets(levels);
   const home = physics(root);
@@ -52,12 +54,7 @@ async function boot() {
   const portrait = new T.PointLight(0xffddb4, 0, 8);
   portrait.position.copy(mouse.root.position).add(new T.Vector3(-1.5, 2.4, 2));
   scene.add(portrait);
-  const shadow = new T.Mesh(
-    new T.CircleGeometry(1, 48),
-    new T.MeshBasicMaterial({ color: 0x2a1320, opacity: 0.28, transparent: true }),
-  );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.scale.set(0.54, 0.96, 1);
+  const shadow = mouseShadow();
   scene.add(shadow);
   const keys = new Set<string>();
   type State = 'intro' | 'playing' | 'paused' | 'won' | 'house' | 'review';
@@ -74,9 +71,9 @@ async function boot() {
     target.visible = !overview && next !== 'won';
     mouse.root.visible = !overview;
     scene.fog = overview ? null : haze;
-    renderer.shadowMap.enabled = !overview;
+    renderer.shadowMap.enabled = next !== 'house';
     renderer.toneMapping = overview ? T.NoToneMapping : T.AgXToneMapping;
-    renderer.toneMappingExposure = 1.6;
+    renderer.toneMappingExposure = 1.45;
     lighting.overview(overview);
     portrait.intensity = next === 'intro' ? 22 : 0;
     keys.clear();
@@ -104,7 +101,7 @@ async function boot() {
   };
   back.onclick = () => show(previous);
   const review = import.meta.env.DEV
-    ? (await import('./review/editor.ts')).createReview(renderer, scene, levels, (active) => {
+    ? (await import('./review/editor.ts')).createReview(canvas, renderHouse, levels, (active) => {
         if (active) previous = state;
         show(active ? 'review' : previous);
       })
@@ -191,6 +188,7 @@ async function boot() {
     const ground = body.clearance(pos, new T.Vector3(0, -1, 0), 2) + 0.2;
     shadow.position.set(pos.x, pos.y - ground + 0.016, pos.z);
     shadow.rotation.z = mouse.root.rotation.y;
+    shadow.material.opacity = 0.42 * (1 - T.MathUtils.smoothstep(ground, game.radius, 1));
     shadow.visible = ground < 1 && state !== 'house';
     camera.clearViewOffset();
     if (state === 'house') {
@@ -223,7 +221,7 @@ async function boot() {
       }
     }
     if (state !== 'house') lighting.update(pos, camera);
-    renderer.render(scene, camera);
+    renderHouse(camera);
   });
 }
 boot().catch((error) => {

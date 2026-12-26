@@ -32,17 +32,17 @@ const fixtures: Record<string, Profile> = {
   },
   'Tilting black shade': { color: 0xffdb9c, intensity: 1250, range: 66, angle: 0.98 },
 };
-const sky = { color: 0xc3deff, intensity: 10500, range: 135, angle: 1.15 };
+const sky = { color: 0xb9d9ff, intensity: 12800, range: 145, angle: 1.15 };
 
 export function createLighting(root: T.Group, lamps: T.PointLight[]) {
-  const fill = new T.HemisphereLight(0xdce9ff, 0xffdaba);
-  const sun = new T.DirectionalLight(0xffdfae);
+  const fill = new T.HemisphereLight(0xd7e7ff, 0xffd3aa);
+  const sun = new T.DirectionalLight(0xffecd3);
   sun.target.position.set(175, 25, 320);
-  sun.position.copy(sun.target.position).add(new T.Vector3(-145, 245, 410));
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, { left: -245, right: 245, top: 265, bottom: -265, far: 900 });
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.normalBias = 0.09;
+  sun.shadow.radius = 2.4;
   root.add(fill, sun, sun.target);
 
   const sources: { light: T.SpotLight; focus: T.Vector3; power: number; distance: number }[] = [];
@@ -61,7 +61,7 @@ export function createLighting(root: T.Group, lamps: T.PointLight[]) {
     light.shadow.needsUpdate = true;
     light.shadow.camera.near = 0.5;
     light.shadow.normalBias = 0.06;
-    light.shadow.radius = 3;
+    light.shadow.radius = range > 100 ? 4 : 3.2;
     root.add(light, light.target);
     const focus = position.clone().addScaledVector(direction, range * 0.35);
     sources.push({ light, focus, power, distance: 0 });
@@ -126,10 +126,12 @@ export function createLighting(root: T.Group, lamps: T.PointLight[]) {
   }
 
   function overview(enabled: boolean) {
-    fill.intensity = enabled ? 1.65 : 0.34;
-    sun.intensity = enabled ? 2.15 : 4.5;
+    fill.intensity = enabled ? 1.45 : 0.55;
+    sun.intensity = enabled ? 1.35 : 3.8;
+    sun.position.set(-145, enabled ? 455 : 245, enabled ? 155 : 410).add(sun.target.position);
     if (enabled) for (const { light } of sources) light.visible = false;
   }
+  overview(false);
 
   const forward = new T.Vector3();
   function update(position: T.Vector3, camera: T.Camera) {

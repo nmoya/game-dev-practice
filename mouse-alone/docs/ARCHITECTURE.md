@@ -20,7 +20,9 @@ The framed prints and kitchen backsplash use WebP textures in `public/assets/`. 
 
 `src/world/lighting.ts` uses the assembled house's world transforms. Named lamp fixtures aim warm beams along their local down axis, with short-range spill for shaded lamps. Cool sky lights sit outside the casements and glazed doors. Keep the fixture and opening names in sync with Domus when refreshing the model. The motion sensor remains controlled by `house.ts`.
 
-Gameplay fades between eight nearby beams, favoring the floor ahead of the camera. Their shadow maps are cached on layer 1 (static house meshes only); the mouse receives these shadows and casts a dynamic sun shadow. Moving a wall or light during play requires invalidating the affected shadow maps. Overview and review use brighter fill without the local beams.
+Gameplay fades between eight nearby beams, favoring the floor ahead of the camera. Their shadow maps are cached on layer 1 (static house meshes only); the mouse receives these shadows and casts a dynamic sun shadow. Moving a wall or light during play requires invalidating the affected shadow maps. Overview and review use brighter fill and a higher sun without the local beams. Review keeps sun shadows on the isolated floor; the exploded overview disables shadow maps.
+
+`src/world/house-renderer.ts` uses a procedural room environment for indirect light and reflections. A single screen pass samples nearby surfaces in view space from the house depth buffer, applying bounded contact occlusion before tone mapping. `floor-contacts.ts` bakes soft footprints from low static mesh bounds at startup, one texture channel per level. Sampling by world X/Z and current level height keeps furniture grounded even when the occluder is offscreen or the floors are spread apart. Play, overview and review captures share this path. Without floating-point color attachments the house renders directly with the fixture, hemisphere and sun lights. The pipe scene renders separately.
 
 ## Simulation
 

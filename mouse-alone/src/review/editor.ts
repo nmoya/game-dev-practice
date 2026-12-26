@@ -75,12 +75,11 @@ function capture(canvas: HTMLCanvasElement, ndc: T.Vector2) {
 }
 
 export function createReview(
-  renderer: T.WebGLRenderer,
-  scene: T.Scene,
+  canvas: HTMLCanvasElement,
+  renderHouse: (camera: T.PerspectiveCamera) => void,
   levels: T.Group[],
   toggle: (active: boolean) => void,
 ) {
-  const canvas = renderer.domElement;
   const camera = new T.PerspectiveCamera(60, 1, 0.1, 3000);
   camera.rotation.order = 'YXZ';
   const keys = new Set<string>();
@@ -287,7 +286,7 @@ export function createReview(
   canvas.addEventListener('pointerup', (e) => {
     if (!active() || !drag || drag.moved) return;
     const ndc = new T.Vector2((2 * e.clientX) / innerWidth - 1, 1 - (2 * e.clientY) / innerHeight);
-    renderer.render(scene, camera);
+    renderHouse(camera);
     ray.setFromCamera(ndc, camera);
     const meshes: T.Object3D[] = [];
     levels[index].traverseVisible((obj) => {
@@ -322,7 +321,7 @@ export function createReview(
     );
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
+    renderHouse(camera);
     notes.forEach((note, i) => {
       const p = new T.Vector3().fromArray(note.position).project(camera);
       pins[i].hidden = index !== note.level || Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) > 1;
