@@ -39,7 +39,7 @@ export function outlets(levels: T.Group[]) {
   indicator.rotation.y = Math.PI / 2;
   indicator.position.set(2.27, 1.4, 11.4);
   ac.add(slit, indicator);
-  for (const x of [302, 312]) {
+  const mouths = [302, 312].map((x) => {
     const rim = new T.Mesh(
       new T.TorusGeometry(1.75, 0.075, 8, 32),
       new T.MeshBasicMaterial({ color: amber }),
@@ -47,7 +47,8 @@ export function outlets(levels: T.Group[]) {
     rim.rotation.y = Math.PI / 2;
     rim.position.set(x, 0, 12);
     roof.add(rim);
-  }
+    return rim.getWorldPosition(new T.Vector3());
+  });
   const water = new T.Mesh(
     new T.CircleGeometry(4.4, 48),
     new T.MeshStandardMaterial({ color: 0x42c6da, roughness: 0.18 }),
@@ -60,7 +61,7 @@ export function outlets(levels: T.Group[]) {
   box(vent, 250, 47.8, 300, 12, 0.3, 9, 0x243038);
   for (let i = -5; i <= 5; i++) box(vent, 250 + i, 47.55, 300, 0.35, 0.3, 9, 0xb7c4c6);
   const destinations = {
-    bedroom: upper.localToWorld(new T.Vector3(78, 29, 479.5)),
+    bedroom: upper.localToWorld(new T.Vector3(87, 29, 479.5)),
     water: upper.localToWorld(new T.Vector3(83, 12.9, 270)),
     vent: living.localToWorld(new T.Vector3(250, 46, 300)),
   };
@@ -70,7 +71,7 @@ export function outlets(levels: T.Group[]) {
       ((x >= 294 && x <= 301) || (x >= 313 && x <= 318)) && Math.abs(y) < 1.5 && Math.abs(z - 12) < 1.45
     );
   }
-  return { destinations, inside };
+  return { destinations, inside, mouths, draft: slit.getWorldPosition(new T.Vector3()) };
 }
 
 function debris(scene: T.Scene) {

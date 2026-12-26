@@ -61,7 +61,9 @@ Horizontal velocity approaches the requested walk or sprint velocity each fixed 
 
 `src/player/mouse.ts` builds the visual rig beneath a root reserved for position and facing. Each play tick passes `body.motion` (actual horizontal travel per second, vertical speed, ground contact and placement), the signed turn in radians and a sniff cue to `mouse.animate`. Gait blends with speed; ground contact distinguishes stair travel from jumps. Placement clears tail lag and landing history. Only the intro advances idle motion on render time. Paused and inspection views hold the pose.
 
-The HUD pairs a fixed objective with a clue from `src/ui/hint.ts` based on height, active scene and pickup availability. After the bedroom outlet, the mouse sniffs within twice pickup range of the cheese. Both cues use 3D distance; sniffing does not grant pickup.
+`src/world/clues.ts` shares world-space anchors between local impressions and decorative instances. The draft and leaf paths start from the transforms of the amber slit and torn rims in `pipes.ts`. The clue group is a sibling of the house, outside the collision and lighting bakes. Motion samples accumulated house play time and freezes on pause. Inspection views hide the group.
+
+The HUD pairs a fixed objective with `src/ui/hint.ts`. Local impressions override height hints; duct and pickup prompts take precedence. Proximity triggers sniffing independently of pickup, including near the crumbs and drifting scent. Cold air at either bathroom exit gives way to scent near the door without persistent route state.
 
 `src/world/pipes.ts` checks both torn ends in roof-local coordinates and places the outlets in the upper WC, living-floor bathroom and bedroom. The pipe scene has its own Rapier world; only the duct shell collides. Scene changes transfer the mouse and shadow, reset vertical velocity and switch camera queries to the active world. Only the bedroom AC exit unlocks pickup. Route tests use `roofWaypoint` and `waypoint` from `src/world/route.ts` to simulate navigation.
 

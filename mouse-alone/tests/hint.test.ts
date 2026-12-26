@@ -12,9 +12,19 @@ test('the briefing, objective and clues leave the route for the player to discov
   expect(objective).toMatch(/explore.*house.*cheese.*bed/i);
   const clues = [game.spawn[1], 0, rise, 2 * rise].map((y) => explorationHint(y, false, false));
   clues.push(explorationHint(0, true, false));
+  for (const clue of ['crumbs', 'scent', 'cold', 'draft', 'cheese', 'debris'] as const) {
+    clues.push(explorationHint(0, false, false, clue));
+  }
   for (const copy of [briefing, objective, ...clues]) {
     expect(copy).not.toMatch(/↑|→|stairs|roof|pipe|\bAC\b|outlet|\d+(\.\d+)? m\b/i);
   }
+});
+
+test('local impressions change on the same floor and yield to scene and interaction cues', () => {
+  expect(explorationHint(rise, false, false, 'cold')).toMatch(/faded/i);
+  expect(explorationHint(rise, false, false, 'scent')).toMatch(/upward/i);
+  expect(explorationHint(0, true, false, 'cold')).toMatch(/glow/i);
+  expect(explorationHint(game.goal[1], false, true, 'cheese')).toBe('E · Take cheese');
 });
 
 test('the roof clue connects to the maze even at the same height as a lower floor', () => {

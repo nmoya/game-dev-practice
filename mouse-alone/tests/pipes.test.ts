@@ -1,7 +1,9 @@
 import R from '@dimforge/rapier3d-compat';
-import { Color, Raycaster, Vector3 } from 'three';
+import { Color, Group, PerspectiveCamera, Raycaster, Vector3 } from 'three';
+import { FollowCamera } from '../src/camera/follow.ts';
 import { beforeAll, expect, test } from 'vitest';
 import { game } from '../src/config/game.ts';
+import { nearbyClue } from '../src/world/clues.ts';
 import { house } from '../src/world/house.ts';
 import { physics } from '../src/world/physics.ts';
 import { outlets, pipeExit, pipeMaze } from '../src/world/pipes.ts';
@@ -39,12 +41,17 @@ test.each([false, true])(
   'roof guidance reaches the split sleeve from spawn and both bathroom outlets (sprint=%s)',
   (sprint) => {
     const { levels, root } = house();
-    const { destinations, inside } = outlets(levels);
+    const openings = outlets(levels);
+    const { destinations, inside } = openings;
     const body = physics(root);
     for (const start of [new Vector3(...game.spawn), destinations.water, destinations.vent]) {
       body.place(start, start === destinations.water ? 32 : 0);
       let p = start;
+      expect(nearbyClue(p, openings)).toBe(p.y < 0 ? 'crumbs' : 'cold');
+      const clues = new Set<string>();
       for (let i = 0; i < 2400 && !inside(p); i++) {
+        const clue = nearbyClue(p, openings);
+        if (clue) clues.add(clue);
         const d = roofWaypoint(p, levels[3]).point.sub(p);
         d.y = 0;
         p = body.move(d.normalize(), sprint, false);
@@ -53,6 +60,7 @@ test.each([false, true])(
         inside(p),
         `from ${start.toArray()} stuck at ${p.toArray()} -> ${roofWaypoint(p, levels[3]).point.toArray()}`,
       ).toBe(true);
+      expect([...clues].slice(-2)).toEqual(['scent', 'debris']);
     }
     body.world.free();
   },
@@ -71,12 +79,28 @@ test('the bedroom vent shows amber light from the bed without the casing hiding 
 
 test('bedroom AC drops onto the bed within walking distance of the cheese', () => {
   const { levels, root } = house();
-  const { destinations } = outlets(levels);
+  const openings = outlets(levels);
+  const { destinations } = openings;
   const body = physics(root);
   let p = destinations.bedroom;
+  expect(nearbyClue(p, openings)).toBe('draft');
   body.place(p);
   for (let i = 0; i < 45; i++) p = body.move(new Vector3(), false, false);
   expect(p.y).toBeCloseTo(50 + 12.85 + game.radius, 1);
+  expect(nearbyClue(p, openings)).toBe('draft');
+  const mouse = new Group();
+  mouse.position.copy(p);
+  const follow = new FollowCamera();
+  follow.yaw = -Math.PI / 2;
+  follow.pitch = 0.18;
+  const camera = new PerspectiveCamera(58, 16 / 9);
+  follow.follow(camera, mouse, body.clearance, game.step);
+  expect(camera.position.distanceTo(p)).toBeGreaterThan(game.cameraClose);
+  const sight = new Vector3(...game.goal).add(new Vector3(0, 0.7, 0)).sub(camera.position);
+  const distance = sight.length();
+  expect(
+    new Raycaster(camera.position, sight.normalize(), 0, distance).intersectObject(root),
+  ).toHaveLength(0);
   for (let i = 0; i < 180; i++) {
     const d = waypoint(p, levels[3], true).point.sub(p);
     d.y = 0;
@@ -84,6 +108,8 @@ test('bedroom AC drops onto the bed within walking distance of the cheese', () =
     if (p.distanceTo(new Vector3(...game.goal)) < game.reach) break;
   }
   expect(p.distanceTo(new Vector3(...game.goal)), p.toArray().join(',')).toBeLessThan(game.reach);
+  expect(nearbyClue(p, openings)).toBe('cheese');
+  expect(nearbyClue(new Vector3(p.x, 50 + game.radius, p.z), openings)).toBeUndefined();
   body.world.free();
 });
 

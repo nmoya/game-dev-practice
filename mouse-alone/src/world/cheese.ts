@@ -16,7 +16,7 @@ export function cheese() {
   wedge.closePath();
   const body = new T.Mesh(
     new T.ExtrudeGeometry(wedge, { depth: 1.35, bevelThickness: 0.06, bevelSize: 0.06 }),
-    new T.MeshStandardMaterial({ color: 0xffbe28 }),
+    new T.MeshStandardMaterial({ color: 0xffbe28, emissive: 0xffa51e, emissiveIntensity: 0.45 }),
   );
   body.rotation.x = -Math.PI / 2;
   root.add(body);

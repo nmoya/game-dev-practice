@@ -9,6 +9,7 @@ import { physics } from './world/physics.ts';
 import { game } from './config/game.ts';
 import { createMouse } from './player/mouse.ts';
 import { cheese, cheesePickup } from './world/cheese.ts';
+import { createClues, nearbyClue } from './world/clues.ts';
 import { FollowCamera } from './camera/follow.ts';
 
 const play = document.querySelector<HTMLButtonElement>('#play')!;
@@ -43,7 +44,11 @@ async function boot() {
   const { root, levels, lamps, overview: setOverview, updateFixtures } = house();
   const renderHouse = houseRenderer(renderer, scene, levels);
   const lighting = createLighting(root, lamps);
-  const { inside, destinations } = outlets(levels);
+  const openings = outlets(levels);
+  const { inside, destinations } = openings;
+  const clues = createClues(openings);
+  let clueTime = 0;
+  let nearby: ReturnType<typeof nearbyClue>;
   const home = physics(root);
   const pipes = pipeMaze();
   let body = home;
@@ -51,7 +56,7 @@ async function boot() {
   let canTakeCheese = false;
   const mouse = createMouse();
   const target = cheese();
-  scene.add(root, mouse.root, target);
+  scene.add(root, mouse.root, target, clues.root);
   mouse.root.position.set(...game.spawn);
   mouse.root.rotation.y = 2.05;
   const portrait = new T.PointLight(0xffddb4, 0, 8);
@@ -74,6 +79,7 @@ async function boot() {
     back.hidden = next !== 'house';
     setOverview(next === 'house');
     target.visible = !overview && next !== 'won';
+    clues.root.visible = !overview && next !== 'won';
     mouse.root.visible = !overview;
     scene.fog = overview ? null : haze;
     renderer.shadowMap.enabled = next !== 'house';
@@ -168,14 +174,16 @@ async function boot() {
         body.place(pos, exit === 'water' ? 32 : 0);
         scene.add(mouse.root, shadow);
         mouse.root.rotation.y = follow.yaw = exit === 'vent' ? Math.PI / 2 : -Math.PI / 2;
-        follow.pitch = 0.28;
+        follow.pitch = exit === 'bedroom' ? 0.18 : 0.28;
       }
     }
     mouse.root.position.copy(pos);
     const distance = pos.distanceTo(target.position);
-    const sniff = body === home && reachedBedroom && distance < game.reach * 2;
+    nearby = body === home ? nearbyClue(pos, openings) : undefined;
+    const sniff = nearby !== undefined && nearby !== 'cold';
     mouse.animate(game.step, body.motion, mouse.root.rotation.y - facing, sniff);
     if (body === pipes.body) return;
+    clueTime += game.step;
     updateFixtures(pos);
     const pickup = cheesePickup(reachedBedroom, distance, keys.has('KeyE'));
     canTakeCheese = pickup === 'ready';
@@ -226,7 +234,7 @@ async function boot() {
       );
     } else {
       follow.follow(camera, mouse.root, body.clearance, state === 'playing' ? elapsed : 0);
-      const clue = explorationHint(pos.y, body === pipes.body, canTakeCheese);
+      const clue = explorationHint(pos.y, body === pipes.body, canTakeCheese, nearby);
       if (hint.textContent !== clue) hint.textContent = clue;
       if (body === pipes.body) {
         pipes.lamp.position.copy(pos).add(new T.Vector3(0, 2, 0));
@@ -234,6 +242,7 @@ async function boot() {
         return;
       }
     }
+    if (state === 'playing') clues.update(clueTime);
     if (state !== 'house') lighting.update(pos, camera);
     renderHouse(camera);
     overviewRendered = state === 'house';

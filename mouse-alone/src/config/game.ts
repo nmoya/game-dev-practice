@@ -7,6 +7,7 @@ export const game = {
   spawn: [272, -rise + 0.65, 473] as const,
   goal: [125, rise + 14.54, 479.5 + 52] as const,
   reach: 5,
+  sniffRange: 10,
   speed: 23,
   sprint: 39,
   acceleration: 600,
