@@ -69,6 +69,27 @@ test('moving between floors and reviewing the house preserves static beams and m
   expect(beams.some((beam) => beam.shadow.needsUpdate)).toBe(false);
 });
 
+test('furnishings overlap on stairs, retain cached shadow casters and return for review', () => {
+  const { root, levels, lamps } = house();
+  const lighting = createLighting(root, lamps);
+  const camera = new T.PerspectiveCamera();
+  const beam = root.children.find((part) => part instanceof T.SpotLight)!;
+  const furniture = levels.map((level) =>
+    level.getObjectByName('Furnishings')!.getObjectsByProperty('castShadow', true),
+  );
+  const visible = () => furniture.map((parts) => parts.some((part) => camera.layers.test(part.layers)));
+  lighting.update(new T.Vector3(272, -49, 473), camera);
+  expect(visible()).toEqual([true, false, false, false]);
+  expect(furniture.flat().every((part) => beam.shadow.camera.layers.test(part.layers))).toBe(true);
+  lighting.update(new T.Vector3(272, 25, 400), camera);
+  expect(visible()).toEqual([false, true, true, false]);
+  lighting.overview(true);
+  expect(visible()).toEqual([true, true, true, true]);
+  lighting.overview(false);
+  lighting.update(new T.Vector3(272, 101, 355), camera);
+  expect(visible()).toEqual([false, false, false, true]);
+});
+
 test('the entrance sensor stays proximity controlled independently of the shadow budget', () => {
   const { root, lamps, updateFixtures } = house();
   const lighting = createLighting(root, lamps);

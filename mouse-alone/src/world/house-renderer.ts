@@ -32,7 +32,7 @@ export function houseRenderer(renderer: T.WebGLRenderer, scene: T.Scene, levels:
   const room = new RoomEnvironment();
   const generator = new T.PMREMGenerator(renderer);
   scene.environment = generator.fromScene(room, 0.04).texture;
-  scene.environmentIntensity = 0.19;
+  scene.environmentIntensity = 0.12;
   generator.dispose();
   room.dispose();
 

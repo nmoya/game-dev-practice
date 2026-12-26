@@ -26,13 +26,16 @@ async function boot() {
   renderer.shadowMap.type = T.PCFShadowMap;
   const camera = new T.PerspectiveCamera(58, 1, 0.04, 3000);
   const follow = new FollowCamera();
+  let overviewRendered = false;
   function resize() {
+    overviewRendered = false;
     renderer.setSize(innerWidth, innerHeight);
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
   }
   resize();
   addEventListener('resize', resize);
+  canvas.addEventListener('webglcontextrestored', resize);
   await R.init();
   const scene = new T.Scene();
   scene.background = new T.Color(0xdce9f5);
@@ -63,6 +66,8 @@ async function boot() {
   let jump = false;
   function show(next: State) {
     state = next;
+    overviewRendered = false;
+    camera.near = next === 'house' ? 10 : 0.04;
     const overview = next === 'house' || next === 'review';
     hud.hidden = next !== 'playing';
     menu.hidden = overview || !hud.hidden;
@@ -170,6 +175,7 @@ async function boot() {
   renderer.setAnimationLoop((now) => {
     const elapsed = Math.min(0.1, (now - last) / 1000);
     last = now;
+    if (overviewRendered) return;
     if (state === 'review') {
       shadow.visible = false;
       review!.render(elapsed);
@@ -222,6 +228,7 @@ async function boot() {
     }
     if (state !== 'house') lighting.update(pos, camera);
     renderHouse(camera);
+    overviewRendered = state === 'house';
   });
 }
 boot().catch((error) => {

@@ -180,11 +180,21 @@ function flight(level: T.Group, fenced: boolean) {
   const stairs = new T.Group();
   stairs.name = 'Oak staircase';
   level.add(stairs);
+  const edge = new T.InstancedMesh(
+    new T.BoxGeometry(r - x, 0.1, 0.18),
+    surfaceMaterial('wood', 0xe3b678),
+    count,
+  );
+  finishBox(edge, 'wood', 0xe3b678);
+  edge.name = 'Oak tread edges';
+  edge.userData.decorative = true;
+  edge.receiveShadow = true;
+  stairs.add(edge);
   for (let i = 0; i < count; i++) {
     const end = b - i * run;
     const top = (i + 1) * step;
     block(stairs, [x, end - run, r, end], top - 2 * step, top, i % 2 ? 0xa56539 : 0xb67746, 'wood');
-    block(stairs, [x, end - 0.18, r, end], top - 0.09, top + 0.01, 0xe3b678, 'wood');
+    edge.setMatrixAt(i, new T.Matrix4().makeTranslation((x + r) / 2, top - 0.03, end - 0.07));
   }
   // Guard the long edges while leaving both landings open.
   for (const side of [x, r]) {

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { floors } from '../world/domus/example-home/room-layout.ts';
 import { roomVertices } from '../world/domus/plan-geometry.ts';
-import { game } from '../config/game.ts';
+import { game, rise } from '../config/game.ts';
 import './review.css';
 
 const labels = ['Entrance', 'Living floor', 'Bedroom floor', 'Roof'];
@@ -320,6 +320,7 @@ export function createReview(
       dt * (held('ShiftLeft') || held('ShiftRight') ? 200 : 60),
     );
     camera.aspect = innerWidth / innerHeight;
+    camera.near = Math.max(0.1, (camera.position.y - levels[index].position.y - rise) / 50);
     camera.updateProjectionMatrix();
     renderHouse(camera);
     notes.forEach((note, i) => {

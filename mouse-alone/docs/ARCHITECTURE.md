@@ -28,6 +28,29 @@ Gameplay fades between eight nearby beams, favoring the floor ahead of the camer
 
 `src/world/house-renderer.ts` uses a procedural room environment for indirect light and reflections. A single screen pass samples nearby surfaces in view space from the house depth buffer, applying bounded contact occlusion before tone mapping. `floor-contacts.ts` bakes soft footprints from low static mesh bounds at startup, one texture channel per level. Sampling by world X/Z and current level height keeps furniture grounded even when the occluder is offscreen or the floors are spread apart. Play, overview and review captures share this path. Without floating-point color attachments the house renders directly with the fixture, hemisphere and sun lights. The pipe scene renders separately.
 
+During play, furniture within 40 world units vertically of the mouse uses camera layer 0. This overlaps two floors on flights. More distant furnishings lose layer 0 for camera and sun draws but retain their static beam layer. Walls, slabs and staircases remain present. Both inspection modes restore all furniture before selecting levels. The fixed overview renders once per entry, resize or context restoration. Its near plane is 10; review increases the near distance above the ceiling to keep the roof slab from showing through the decking.
+
+### House comparison
+
+[Mouse height](house-gameplay.webp) and [overhead](house-overhead.webp): left is the isolated Git archive of `fea456638288697877eab86959b71468feb13594`, right is the optimized house. Rows are entrance, living, bedroom and roof. Values below are **baseline → integrated before tuning → optimized**.
+
+| View | Median render ms | Draw calls | Triangles |
+|---|---:|---:|---:|
+| Entrance | 330 → 564 → 89 | 3875 → 3967 → 633 | 587450 → 659817 → 90945 |
+| Living | 394 → 634 → 319 | 3957 → 4027 → 1724 | 598026 → 674285 → 314909 |
+| Bedroom | 97 → 136 → 87 | 2851 → 2911 → 1526 | 439824 → 496535 → 241093 |
+| Roof | 365 → 530 → 155 | 3793 → 3831 → 839 | 580710 → 655317 → 130875 |
+| Entrance overhead | 19 → 43 → 48 | 193 → 216 → 185 | 24338 → 28311 → 28311 |
+| Living overhead | 37 → 95 → 93 | 498 → 537 → 506 | 88342 → 102099 → 102099 |
+| Bedroom overhead | 74 → 195 → 179 | 1324 → 1288 → 1257 | 161862 → 173023 → 173023 |
+| Roof overhead | 13 → 62 → 59 | 259 → 273 → 273 | 36766 → 49059 → 49059 |
+
+Firefox 160.0.1 on Xvfb, Mesa llvmpipe software WebGL 2, Vite development server, Three.js 0.187.0, 640×360 at DPR 1, antialiasing on, 58° vertical FOV, far 3000. Five fixed-pose frames after two warmups per view. Timed from render entry through a synchronous one-pixel readback, excluding simulation, animation, frame scheduling and JPEG encoding. Three.js counters reset once per frame across shadow, scene and output passes. These short software samples include synchronization overhead and do not predict hardware FPS.
+
+Mouse positions (X,Y,Z): `(272,-49.35,473)`, `(144,0.65,397)`, `(183,50.65,490)`, `(190,100.65,325)`. Add `(0,2.4,7.6)` rotated about Y by 2.25 radians for the bedroom only; aim 1.7 above the mouse. Gameplay uses PCF shadows, fog and AgX (exposure 1.6 before, 1.45 after). Overheads isolate one exploded floor without ceilings, fog, shadows or tone mapping. For `(center X,center Z,height)` use `(250,450,148)`, `(150,428,240)`, `(180,360,330)`, `(175,320,340)`; look at the floor center from `(0.18,1,0.34)` times height above and beside it. Near plane 0.04 except optimized overhead at 10. Paired camera positions and quaternions matched exactly.
+
+The largest savings came from removing distant furniture submissions. Instancing the oak edge strips also replaces 32 draws per flight with one. Lower environment intensity restores contrast around the warm fixtures. The upgraded surfaces, reflections and multisampled half-float contact pass still cost more overhead than the original direct render. The busy living-room view and transitions with two furnished floors remain expensive, and cold shadow-map generation is outside these steady-state samples.
+
 ## Simulation
 
 `src/world/physics.ts` converts mesh bounds on all levels into static Rapier boxes, with a spherical character controller and explicit gravity. Thin decorations and instanced details are excluded. Boxes approximate curves and rotated furniture; add targeted proxies when designing tight routes. `src/camera/follow.ts` shortens the camera arm using a ray against the same colliders. Mouse visuals and the cheese are independent procedural meshes. The HUD pairs a fixed objective with a clue from `src/ui/hint.ts` based on height, active scene and pickup availability. Pickup always uses 3D distance to the cheese.

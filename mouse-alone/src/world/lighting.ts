@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { rise } from '../config/game.ts';
 
 // Keep the shadow sampler count fixed even when crossing a landing.
 const budget = 8;
@@ -125,16 +126,35 @@ export function createLighting(root: T.Group, lamps: T.PointLight[]) {
     }
   }
 
+  const furnishings = root.getObjectsByProperty('name', 'Furnishings').map((group) => {
+    const floor = group.parent!.position.y;
+    let active = true;
+    return (height?: number) => {
+      const nearby = height === undefined || Math.abs(height - floor) < rise * 0.8;
+      if (active === nearby) return;
+      active = nearby;
+      group.traverse((part) => {
+        if (!(part instanceof T.Mesh)) return;
+        if (active) part.layers.enable(0);
+        else part.layers.disable(0);
+      });
+    };
+  });
+
   function overview(enabled: boolean) {
     fill.intensity = enabled ? 1.45 : 0.55;
     sun.intensity = enabled ? 1.35 : 3.8;
     sun.position.set(-145, enabled ? 455 : 245, enabled ? 155 : 410).add(sun.target.position);
-    if (enabled) for (const { light } of sources) light.visible = false;
+    if (enabled) {
+      for (const { light } of sources) light.visible = false;
+      for (const show of furnishings) show();
+    }
   }
   overview(false);
 
   const forward = new T.Vector3();
   function update(position: T.Vector3, camera: T.Camera) {
+    for (const show of furnishings) show(position.y);
     camera.getWorldDirection(forward);
     for (const source of sources) {
       const x = source.focus.x - position.x;
