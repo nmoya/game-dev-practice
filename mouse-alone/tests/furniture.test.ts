@@ -1,5 +1,5 @@
 import R from '@dimforge/rapier3d-compat';
-import { Group, PerspectiveCamera, Vector3 } from 'three';
+import { CylinderGeometry, Group, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { beforeAll, expect, test } from 'vitest';
 import { FollowCamera } from '../src/camera/follow.ts';
 import { game } from '../src/config/game.ts';
@@ -8,6 +8,36 @@ import { physics } from '../src/world/physics.ts';
 
 beforeAll(async () => {
   await R.init();
+});
+
+test('rack and floor paint labels clear the tapered bucket at both edges', () => {
+  const storage = house().root.getObjectByName('Storage room fittings')!;
+  const rack = storage.getObjectByName('Tall utility shelving')!;
+  for (const parent of [rack, storage]) {
+    const cylinders = parent.children.filter(
+      (part): part is Mesh<CylinderGeometry> =>
+        part instanceof Mesh && part.geometry instanceof CylinderGeometry,
+    );
+    const bodies = cylinders.filter((part) => part.geometry.parameters.height === 6);
+    expect(bodies).toHaveLength(parent === rack ? 5 : 2);
+    for (const body of bodies) {
+      const { x, y, z } = body.position;
+      const band = cylinders.find(
+        (part) =>
+          part.position.x === x &&
+          part.position.z === z &&
+          Math.abs(part.position.y - y) < 1 &&
+          part.geometry.parameters.height === 3.5,
+      )!;
+      const { radiusBottom, radiusTop, height } = body.geometry.parameters;
+      const label = band.geometry.parameters;
+      const base = band.position.y - y + (height - label.height) / 2;
+      expect(base).toBeCloseTo(1.5);
+      const slope = (radiusTop - radiusBottom) / height;
+      expect(label.radiusBottom - radiusBottom - slope * base).toBeCloseTo(0.05, 5);
+      expect(label.radiusTop - radiusBottom - slope * (base + label.height)).toBeCloseTo(0.05, 5);
+    }
+  }
 });
 
 test('the mouse can cross under the sofa, side table, dining table and bed', () => {

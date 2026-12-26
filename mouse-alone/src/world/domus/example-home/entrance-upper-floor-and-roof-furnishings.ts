@@ -350,9 +350,12 @@ export function addUpperFloorFurnishings(parent: THREE.Group, tools: ModelTools)
     block(rack, [x, 21, z], [0.9, 42, 1.05], graphite);
   }
   function paintBucket(parent: THREE.Group, x: number, y: number, z: number, label: string) {
-    cylinder(parent, x, z, 3.25, 6, porcelain, y, 2.85);
-    cylinder(parent, x, z, 3.18, 3.5, label, y + 1.5, 3);
-    cylinder(parent, x, z, 3.38, 0.46, chrome, y + 6);
+    const bottom = 2.85, top = 3.25, height = 6;
+    const bandBase = 1.5, bandHeight = 3.5, clearance = 0.05;
+    const bandRadius = (h: number) => THREE.MathUtils.lerp(bottom, top, h / height) + clearance;
+    cylinder(parent, x, z, top, height, porcelain, y, bottom);
+    cylinder(parent, x, z, bandRadius(bandBase + bandHeight), bandHeight, label, y + bandBase, bandRadius(bandBase));
+    cylinder(parent, x, z, 3.38, 0.46, chrome, y + height);
     const handle = mesh(parent, new THREE.TorusGeometry(3.28, 0.12, 6, 20, Math.PI), graphite);
     handle.position.set(x, y + 4.9, z);
     handle.rotation.x = Math.PI * 0.69;
