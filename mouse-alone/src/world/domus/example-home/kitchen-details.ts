@@ -1,7 +1,8 @@
 import * as T from "three";
 import type { Tools } from "./living-details.ts";
 import { speakerGrille, wicker } from "./interior-finishes.ts";
-import { surfaceMaterial } from "./surface-materials.ts";
+import { finishBox, surfaceMaterial } from "./surface-materials.ts";
+import { detail } from "./furniture.ts";
 
 const charcoal = "#29292c";
 const porcelain = "#f4f1e7";
@@ -119,29 +120,30 @@ function fruitBasket(parent: T.Group, { group, mesh, cylinder }: Tools) {
 
 export function addKitchenDetails(parent: T.Group, tools: Tools, sinkEdge: number) {
   const { group, block } = tools;
-  const fronts = "#535049";
-  const pull = "#bca889";
+  const fronts = "#555649";
+  const pull = "#cfab74";
   for (const [x, start, count, width, side] of [[244, 90, 3, 26, 1], [271.6, 87, 7, 23.8, -1]]) {
     const drawers = group(parent, "Aisle drawers", [x, 0, start]);
     for (let i = 0; i < count; i++) for (const y of [4.55, 10.25]) {
       const z = (i + 0.5) * width;
-      block(drawers, [side * 0.17, y, z], [0.36, 5.42, width - 0.4], fronts, 0.13);
-      block(drawers, [side * 0.57, y + 1.25, z], [0.55, 0.45, 8], pull, 0.13);
+      finishBox(block(drawers, [side * 0.17, y, z], [0.36, 5.42, width - 0.4], fronts, 0.16), "wood", fronts);
+      detail(block(drawers, [side * 0.35, y, z], [0.22, 4.25, width - 1.65], fronts, 0.1), "wood", "#636457");
+      finishBox(block(drawers, [side * 0.57, y + 1.25, z], [0.55, 0.45, 8], pull, 0.21), "metal", pull);
     }
   }
   const pantry = group(parent, "Over-appliance storage", [236.85, 37.75, 265]);
   block(pantry, [0, 5.125, 0], [50.3, 10.25, 22], charcoal);
   for (const x of [-12.55, 12.55]) {
-    block(pantry, [x, 5.1, -11.5], [24.8, 9.9, 1], fronts, 0.15);
-    block(pantry, [x, 1.45, -12.25], [8, 0.45, 0.6], pull, 0.15);
+    finishBox(block(pantry, [x, 5.1, -11.5], [24.8, 9.9, 1], fronts, 0.32), "wood", fronts);
+    finishBox(block(pantry, [x, 1.45, -12.25], [8, 0.45, 0.6], pull, 0.21), "metal", pull);
   }
   const upper = group(parent, "Hanging wall cupboard", [291, 39.5, 142]);
   const length = sinkEdge - upper.position.z;
   block(upper, [-5, 0, length / 2], [10, 16.9, length], charcoal);
   for (let i = 0; i < 4; i++) {
     const z = (i + 0.5) * length / 4;
-    block(upper, [-10.45, 0, z], [0.9, 16.5, length / 4 - 0.32], fronts, 0.12);
-    block(upper, [-11.2, -6.5, z], [0.65, 0.45, 6], pull, 0.14);
+    finishBox(block(upper, [-10.45, 0, z], [0.9, 16.5, length / 4 - 0.32], fronts, 0.32), "wood", fronts);
+    finishBox(block(upper, [-11.2, -6.5, z], [0.65, 0.45, 6], pull, 0.21), "metal", pull);
   }
   fruitBasket(parent, tools);
 }

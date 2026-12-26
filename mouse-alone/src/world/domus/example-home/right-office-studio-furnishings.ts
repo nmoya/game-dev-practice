@@ -3,6 +3,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { addCurledCat } from "./sleeping-cat-model.ts";
 import { addIndoorAc } from "./indoor-ac.ts";
 import { printSurface } from "./interior-finishes.ts";
+import { furniture } from "./furniture.ts";
+import { finishBox } from "./surface-materials.ts";
 import type { ModelTools } from "../three-floor-model.ts";
 
 type Point = [x: number, y: number, z: number];
@@ -14,6 +16,7 @@ const silver = "#b9b9b3";
 
 export function addStudioFurniture(parent: THREE.Group, tools: ModelTools) {
   const { mesh, lamp } = tools;
+  const { leg, cushion } = furniture(mesh);
   function group(parent: THREE.Group, name: string, position: Point) {
     const result = new THREE.Group();
     result.name = name;
@@ -25,6 +28,8 @@ export function addStudioFurniture(parent: THREE.Group, tools: ModelTools) {
     const geometry = round ? new RoundedBoxGeometry(w, h, d, 2, round) : new THREE.BoxGeometry(w, h, d);
     const part = mesh(parent, geometry, color);
     part.position.set(...position);
+    if (color === walnut || color === honey) finishBox(part, "wood", color);
+    if (color === charcoal || color === silver) finishBox(part, "metal", color);
     return part;
   }
   function cylinder(parent: THREE.Group, [x, y, z]: Point, radius: number, height: number, color: string, bottom = radius) {
@@ -50,8 +55,8 @@ export function addStudioFurniture(parent: THREE.Group, tools: ModelTools) {
   const desk = group(office, "Studio workstation", [271, 0, 149]);
   block(desk, [0, 15.8, 0], [29, 2.2, 102], walnut, 0.45);
   for (const z of [-45, 45]) {
-    for (const x of [-11.6, 11.6]) block(desk, [x, 7.7, z], [2, 15.4, 2], charcoal);
-    block(desk, [0, 2.1, z], [24, 1.6, 1.6], charcoal);
+    for (const x of [-11.6, 11.6]) leg(desk, [x, 7.7, z], [2, 15.4, 2], charcoal, "metal");
+    block(desk, [0, 2.1, z], [24, 1.6, 1.6], charcoal, 0.36);
   }
 
   const computer = group(desk, "Silver all-in-one computer", [3, 17, -1.5]);
@@ -83,11 +88,11 @@ export function addStudioFurniture(parent: THREE.Group, tools: ModelTools) {
     block(leg, [0, 2.15, 4.8], [1.6, 1.3, 9.6], silver, 0.23);
     cylinder(leg, [0, 1.22, 9.3], 1.22, 2, charcoal).rotation.z = Math.PI / 2;
   }
-  block(chair, [0, 9.1, 0], [15, 3.1, 15], "#454641", 1.45);
+  cushion(chair, [0, 9.1, 0], [15, 3.1, 15], "#454641", 1.45);
   const back = group(chair, "", [0, 17.6, -6.8]);
   back.rotation.x = -0.19;
   block(back, [0, 1, 0], [15.2, 18.1, 3], charcoal, 1.45);
-  block(back, [0, 1.5, 1.28], [12.4, 15.6, 0.75], "#585852", 0.36);
+  cushion(back, [0, 1.5, 1.28], [12.4, 15.6, 0.75], "#585852", 0.36);
   for (const x of [-7.9, 7.9]) {
     block(chair, [x, 11.7, -1], [1.5, 5.7, 1.8], charcoal);
     block(chair, [x, 14.5, 0.2], [2.9, 1.6, 8.2], "#51504a", 0.6);
@@ -95,7 +100,7 @@ export function addStudioFurniture(parent: THREE.Group, tools: ModelTools) {
 
   const worktable = group(office, "Window worktable", [232, 0, 56]);
   for (const x of [-23, 23]) {
-    for (const z of [-6.4, 6.4]) block(worktable, [x, 7.6, z], [2.5, 15.2, 2.5], honey);
+    for (const z of [-6.4, 6.4]) leg(worktable, [x, 7.6, z], [2.5, 15.2, 2.5], honey);
   }
   block(worktable, [0, 16, 0], [50, 1.9, 19.5], honey, 0.3);
   const catBed = group(worktable, "Under-desk cat bed", [13, 0.1, 2.2]);
@@ -103,9 +108,9 @@ export function addStudioFurniture(parent: THREE.Group, tools: ModelTools) {
   rim.position.y = 1.55;
   rim.rotation.x = -Math.PI / 2;
   rim.scale.y = 1.15;
-  const cushion = mesh(catBed, new THREE.SphereGeometry(1, 20, 10), "#c1c6a9");
-  cushion.position.y = 0.95;
-  cushion.scale.set(6, 0.85, 7.1);
+  const catPad = mesh(catBed, new THREE.SphereGeometry(1, 20, 10), "#c1c6a9");
+  catPad.position.y = 0.95;
+  catPad.scale.set(6, 0.85, 7.1);
   addCurledCat(catBed, mesh, 1.75, "cream");
 
   const cart = group(office, "Art supply cart", [200, 0, 80]);

@@ -4,6 +4,7 @@ import { addCurledCat } from "./sleeping-cat-model.ts";
 import { addIndoorAc } from "./indoor-ac.ts";
 import { printSurface, trainMatrix } from "./interior-finishes.ts";
 import { finishBox } from "./surface-materials.ts";
+import { furniture } from "./furniture.ts";
 
 type MeshFactory = (group: THREE.Group, geometry: THREE.BufferGeometry, color: string) => THREE.Mesh;
 type Point = [x: number, y: number, z: number];
@@ -207,13 +208,14 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
     }
   }
   swivelBase(lounge, 10, false);
+  const { cushion, leg } = furniture(mesh);
   box(lounge, [0, 7.6, 0], [19.5, 3.4, 18.7], walnut, 1.5);
-  box(lounge, [0, 10.1, 0.7], [18.1, 4.2, 18.5], leather, 1.9);
+  cushion(lounge, [0, 10.1, 0.7], [18.1, 4.2, 18.5], leather, 1.9);
   const back = group(lounge, "", [0, 15.9, -7.3]);
   back.rotation.x = -0.29;
   box(back, [0, 1.5, 0], [18.8, 16, 5.5], walnut, 2.5);
-  box(back, [0, 2.2, 1.8], [17, 15.2, 4.6], leather, 2.2);
-  box(back, [0, 10.4, 1.2], [14.5, 4.3, 5.5], piping, 1.9);
+  cushion(back, [0, 2.2, 1.8], [17, 15.2, 4.6], leather, 2.2);
+  cushion(back, [0, 10.4, 1.2], [14.5, 4.3, 5.5], piping, 1.9);
   for (const x of [-9.3, 9.3]) {
     box(lounge, [x, 11.6, -1], [2.8, 7, 16.3], walnut, 1);
     box(lounge, [x, 15.3, -0.9], [3.4, 1.6, 16.2], piping, 0.7);
@@ -250,11 +252,11 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
     box(radiator, [i * 2, 5.5, 0], [1.6, 9.8, 4], "#ffffff", 0.55);
 
   swivelBase(chair, 9.5, true);
-  box(chair, [0, 8.6, 0], [16, 3.8, 15.2], "#474345", 1.7);
+  cushion(chair, [0, 8.6, 0], [16, 3.8, 15.2], "#474345", 1.7);
   const taskBack = group(chair, "", [0, 17.4, -6.8]);
   taskBack.rotation.x = -0.15;
   box(taskBack, [0, 0.5, 0], [14.3, 19.1, 4.3], steel, 1.8);
-  box(taskBack, [0, 0.3, 2], [11.2, 16, 1.4], "#49454a", 0.6);
+  cushion(taskBack, [0, 0.3, 2], [11.2, 16, 1.4], "#49454a", 0.6);
   for (const x of [-8.8, 8.8]) {
     box(chair, [x, 11.5, -1.6], [1.5, 5, 1.8], steel);
     box(chair, [x, 14.4, 0], [2.7, 1.1, 9], "#565054", 0.5);
@@ -262,8 +264,8 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
 
   const desk = group(office, "Walnut workstation", [158, 0, 145]);
   for (const z of [-51, 51]) {
-    for (const x of [-14.7, 14.7]) box(desk, [x, 8, z], [2, 16, 2], steel, 0.25);
-    box(desk, [0, 2, z], [29.5, 1.9, 1.9], steel);
+    for (const x of [-14.7, 14.7]) leg(desk, [x, 8, z], [2, 16, 2], steel, "metal");
+    box(desk, [0, 2, z], [29.5, 1.9, 1.9], steel, 0.35);
   }
   box(desk, [0, 16, 0], [34, 2.2, 113], walnut, 0.45);
   box(desk, [-16.95, 16.7, 0], [0.15, 0.45, 111.8], edge);

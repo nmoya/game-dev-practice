@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { addIndoorAc } from "./indoor-ac.ts";
 import { noseButton, printSurface, tiledPanel, wicker } from "./interior-finishes.ts";
 import { finishBox } from "./surface-materials.ts";
+import { detail, furniture } from "./furniture.ts";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { ModelTools } from "../three-floor-model.ts";
 
@@ -111,8 +112,8 @@ export function addEntranceFurnishings(parent: THREE.Group, tools: ModelTools) {
   block(cabinet, [0, 15.8, 1], [29, 25.8, 2], "#3f453a");
   block(cabinet, [0, 29.5, 6.65], [34, 1.8, 13.3], olive, 0.32);
   for (const y of [8.4, 17.45]) {
-    block(cabinet, [0, y, 11.6], [28.8, 8.6, 2.2], "#646858", 0.28);
-    block(cabinet, [0, y + 3.2, 13], [7, 0.7, 0.65], "#a69c80", 0.2);
+    finishBox(block(cabinet, [0, y, 11.6], [28.8, 8.6, 2.2], "#646858", 0.48), "wood", "#646858");
+    finishBox(block(cabinet, [0, y + 3.2, 13], [7, 0.7, 0.65], "#a69c80", 0.3), "metal", "#cfab74");
   }
   block(cabinet, [0, 24.9, 11.65], [29, 2.2, 2.3], olive, 0.2);
 
@@ -413,24 +414,29 @@ export function addUpperFloorFurnishings(parent: THREE.Group, tools: ModelTools)
   // 4 · Headboard centered on the left wall, white wardrobe directly opposite.
   const bedroom = group(parent, "Bedroom furnishings", [0, 0, 0]);
   const bed = group(bedroom, "Left-wall double bed", [0, 0, 479.5]);
+  const { leg, cushion } = furniture(mesh);
   block(bed, [116.5, 6.25, 0], [91, 2.4, 63], oak, 0.6);
   for (const x of [79, 155]) for (const z of [-27, 27])
-    cylinder(bed, x, z, 1.8, 5, walnut, 0.15, 1.35);
+    leg(bed, [x, 2.65, z], [3.6, 5, 3.6], walnut);
   function bedding(at: Point, size: Point, color: string, radius: number) {
-    finishBox(block(bed, at, size, color, radius), "fabric", color);
+    return cushion(bed, at, size, color, radius);
   }
   bedding([117.5, 9.9, 0], [86.4, 5.9, 59], "#f3e7d5", 2.7);
   block(bed, [74, 9.3, 0], [5.6, 18.3, 65], walnut, 1.2);
-  bedding([133, 13.1, 0], [56, 2.75, 60], "#b78674", 1.25);
-  bedding([146, 14.7, 0], [12, 0.55, 59], "#cca194", 0.22);
+  bedding([133, 13.1, 0], [56, 2.75, 60], "#b77962", 1.25);
+  bedding([146, 14.7, 0], [12, 0.55, 59], "#d9a28a", 0.22);
+  for (const x of [141.5, 142.3, 149.7, 150.5])
+    detail(block(bed, [x, 14.95, 0], [0.35, 0.1, 58.2], porcelain, 0.04), "fabric", "#f7debd");
+  for (const z of [-14.35, 14.35])
+    bedding([77.2, 14.5, z], [2, 7.5, 28.4], "#c8ac89", 0.9).userData.decorative = true;
   for (const z of [-14.35, 14.35]) bedding([90, 14.1, z], [14, 3.6, 24.8], "#f4eadb", 1.7);
   for (const offset of [-44, 44]) {
     const table = group(bedroom, "Bedside table", [83, 0.2, bed.position.z + offset]);
     block(table, [0, 1, 0], [15.3, 2, 15.6], walnut, 0.45);
     block(table, [0, 5.2, 0], [17.5, 6.8, 17.7], oak, 0.58);
     block(table, [0, 8.9, 0], [18.8, 1.4, 18.9], "#bc885b", 0.37);
-    block(table, [9.05, 6.2, 0], [0.7, 3.2, 15.5], "#b27a4d", 0.32);
-    block(table, [9.53, 6.2, 0], [0.48, 0.63, 3.8], walnut, 0.22);
+    finishBox(block(table, [9.05, 6.2, 0], [0.7, 3.2, 15.5], "#b27a4d", 0.32), "wood", "#b27a4d");
+    finishBox(block(table, [9.53, 6.2, 0], [0.48, 0.63, 3.8], walnut, 0.22), "metal", "#cfab74");
 
     const sconce = group(bedroom, "Bedside wall lamp", [70.56, 24.5, table.position.z]);
     const brass = "#a18559";
@@ -607,20 +613,24 @@ export function addRoofFurnishings(parent: THREE.Group, tools: ModelTools) {
   const { mesh, cylinder } = tools;
   const { block, oval } = details(tools);
   const dining = group(parent, "Wooden terrace dining set", [131, 0.2, 119]);
+  const { leg, curvedBack } = furniture(mesh);
   for (const x of [-24, 24]) for (const z of [-14.5, 14.5]) {
-    block(dining, [x, 8, z], [3.7, 16, 3.7], walnut, 0.55);
+    leg(dining, [x, 8, z], [3.7, 16, 3.7], walnut);
   }
+  for (const x of [-24, 24])
+    detail(block(dining, [x, 15.3, 0], [3.7, 0.8, 39], walnut, 0.3), "wood", walnut);
   for (let i = 0; i < 6; i++) {
-    block(dining, [0, 16.9, (i - 2.5) * 7.1], [65, 2.4, 6.85], i % 2 ? "#b67d4e" : "#c18955", 0.38);
+    const tint = i % 2 ? "#b67d4e" : "#c18955";
+    finishBox(block(dining, [0, 16.9, (i - 2.5) * 7.1], [65, 2.4, 6.85], tint, 0.48), "wood", tint);
   }
   for (const [x, z, angle] of [[0, -41, 0], [0, 41, Math.PI], [-51, 0, Math.PI / 2], [51, 0, -Math.PI / 2]]) {
     const chair = group(dining, "Terrace chair", [x, 0, z]);
     chair.rotation.y = angle;
     for (const dx of [-8, 8]) for (const dz of [-7.4, 7.4]) {
-      block(chair, [dx, dz < 0 ? 8.9 : 4.25, dz], [2, dz < 0 ? 17.8 : 8.5, 2], walnut, 0.28);
+      leg(chair, [dx, dz < 0 ? 8.9 : 4.25, dz], [2, dz < 0 ? 17.8 : 8.5, 2], walnut);
     }
-    block(chair, [0, 8.2, 0], [18.7, 1.9, 17.9], "#ac8058", 0.48);
-    for (const y of [12, 15.9]) block(chair, [0, y, -7.4], [15.3, 2.9, 1.8], "#af7851", 0.3);
+    finishBox(block(chair, [0, 8.2, 0], [18.7, 1.9, 17.9], "#ac8058", 0.7), "wood", "#ac8058");
+    for (const y of [12, 15.9]) curvedBack(chair, [0, y, -7.4], [15.3, 2.9, 1.8], oak);
   }
 
   const trunk = group(parent, "Plastic storage trunk", [67, 0.2, 358]);

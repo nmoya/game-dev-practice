@@ -6,6 +6,7 @@ import { addLivingDetails, addMixer } from "./living-details.ts";
 import { addEspressoMachine, addKitchenDetails, addPetStation } from "./kitchen-details.ts";
 import { oakTop, printSurface, wallFinishes } from "./interior-finishes.ts";
 import { finishBox } from "./surface-materials.ts";
+import { detail, furniture } from "./furniture.ts";
 
 type Point = [x: number, y: number, z: number];
 const oak = "#a87143";
@@ -27,9 +28,7 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
     if (color === oak || color === walnut) finishBox(item, "wood", color);
     return item;
   }
-  function upholstered(parent: THREE.Group, at: Point, size: Point, color: string, radius: number) {
-    return finishBox(block(parent, at, size, color, radius), "fabric", color);
-  }
+  const { cushion: upholstered, leg, curvedBack } = furniture(mesh);
   function oval(parent: THREE.Group, position: Point, scale: Point, color: string) {
     const item = mesh(parent, new THREE.SphereGeometry(1, 16, 10), color);
     item.position.set(...position);
@@ -133,7 +132,7 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
   front.add(slats);
 
   function marble(parent: THREE.Group, width: number, length: number, y: number) {
-    block(parent, [0, y, 0], [width, 2.35, length], "#f0ede7", 0.45);
+    finishBox(block(parent, [0, y, 0], [width, 2.35, length], "#f0ede7", 0.45), "ceramic", "#f0ede7");
     marbleVeins(parent, width, length, y);
   }
 
@@ -183,8 +182,8 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
     const chair = group(islandSeating, "Island lounge chair", [x, 0, -19]);
     chair.rotation.y = angle;
     for (const side of [-1, 1]) {
-      block(chair, [9.8, 6.7, side * 12.2], [1.65, 13.4, 1.85], walnut, 0.32);
-      block(chair, [-10.2, 6.4, side * 12.2], [1.65, 12.9, 1.85], walnut, 0.32).rotation.z = -0.17;
+      leg(chair, [9.8, 6.7, side * 12.2], [1.65, 13.4, 1.85], walnut);
+      leg(chair, [-10.2, 6.4, side * 12.2], [1.65, 12.9, 1.85], walnut).rotation.z = -0.17;
       block(chair, [-0.5, 13.1, side * 12.2], [23.9, 1.6, 2.8], oak, 0.64);
     }
     block(chair, [0.2, 6.4, 0], [24.9, 2.2, 25.5], walnut, 0.65);
@@ -203,14 +202,18 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
   block(shortCounter, [0, 6.8, 0], [counterRight - pantryRight, 13.6, 22], graphite, 0.44);
 
   // A single L-shaped slab meets the pantry and has no join at the corner.
+  const lip = 0.32;
   const counterOutline = new THREE.Shape([
-    [counterEdge, 87], [counterRight, 87], [counterRight, 276],
-    [pantryRight, 276], [pantryRight, cornerZ], [counterEdge, cornerZ],
+    [counterEdge + lip, 87 + lip], [counterRight - lip, 87 + lip], [counterRight - lip, 276 - lip],
+    [pantryRight + lip, 276 - lip], [pantryRight + lip, cornerZ + lip], [counterEdge + lip, cornerZ + lip],
   ].map(([x, z]) => new THREE.Vector2(x, -z)));
-  const counterTop = mesh(counter, new THREE.ExtrudeGeometry(counterOutline, { depth: 2.35, bevelEnabled: false }), "#f0ede7");
+  const counterTop = mesh(counter, new THREE.ExtrudeGeometry(counterOutline, {
+    depth: 2.35 - 2 * lip, bevelSize: lip, bevelThickness: lip, bevelSegments: 3,
+  }), "#f0ede7");
+  finishBox(counterTop, "ceramic", "#f0ede7");
   counterTop.name = "Continuous kitchen marble top";
   counterTop.rotation.x = -Math.PI / 2;
-  counterTop.position.y = 13.325;
+  counterTop.position.y = 13.325 + lip;
   const veins = group(counter, "", [280.5, 0, 170.5]);
   marbleVeins(veins, 18.5, 167, 14.5);
   addMixer(group(counter, "Mint stand mixer", [279.5, 15.675, 261.25]), { mesh, block, cylinder });
@@ -278,8 +281,9 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
   const couch = group(parent, "Couch facing the TV", [175, 0.15, loungeCenter]);
   couch.rotation.y = Math.PI;
   for (const x of [-14, 14]) for (const z of [-34, 34]) {
-    block(couch, [x, 1.75, z], [2, 3.5, 2], graphite, 0.35);
+    leg(couch, [x, 1.75, z], [2, 3.5, 2], walnut);
   }
+  detail(block(couch, [0, 3.48, 0], [34, 0.36, 76], walnut, 0.16), "wood", walnut);
   upholstered(couch, [0, 5.85, 0], [43, 4.9, 88], "#dfd5c4", 2.1);
   upholstered(couch, [-18.5, 13.15, 0], [6, 15.7, 87.6], "#e9e0d1", 2.6);
   upholstered(couch, [2.4, 10.6, 0], [37.4, 5.6, 76.8], "#fbf6eb", 2.65).name = "Cream bench cushion";
@@ -287,6 +291,11 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
     upholstered(couch, [-13.5, 16.2, z], [7, 11.4, 38], "#f5eee2", 2.8).rotation.z = -0.16;
   }
   for (const z of [-41.1, 41.1]) upholstered(couch, [-0.25, 12.15, z], [41.5, 10.8, 5.4], "#eee6d8", 2.45);
+  for (const side of [-1, 1]) {
+    const pillow = upholstered(couch, [-5.5, 17.7, side * 30], [5.6, 12, 14], side < 0 ? "#b76748" : "#788875", 2.6);
+    pillow.rotation.set(side * 0.16, side * 0.32, 0.35);
+    pillow.userData.decorative = true;
+  }
 
   const storage = group(parent, "Floor 3 storage furnishings", [0, 0, 0]);
   const litter = group(storage, "Self-cleaning litter robot", [226, 0.15, 547]);
@@ -399,10 +408,16 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
   const dining = group(parent, "Oval dining table and four chairs", [132, 0.15, 284]);
   addLivingDetails(parent, { group, block, cylinder, mesh, lamp }, glass);
   for (const z of [-22, 22]) {
-    block(dining, [0, 8, z], [8.5, 16, 4.8], walnut, 0.52);
+    leg(dining, [0, 8, z], [8.5, 16, 4.8], walnut);
+    detail(block(dining, [0, 15.3, z], [24, 0.8, 5.2], walnut, 0.35), "wood", walnut);
     block(dining, [0, 1.5, z], [23.8, 3, 5.8], walnut, 0.48);
   }
-  const tabletop = cylinder(dining, 0, 0, 1, 2.75, "#bb8657", 15.7);
+  const rimProfile = [[0, 0], [0.92, 0], [0.98, 0.92], [1, 1.45], [1, 2.3], [0.995, 2.6], [0.985, 2.75], [0, 2.75]];
+  const top = new THREE.LatheGeometry(rimProfile.map(([r, y]) => new THREE.Vector2(r, y)), 64);
+  const { position, uv } = top.attributes;
+  for (let i = 0; i < position.count; i++) uv.setXY(i, 0.5 + position.getX(i) / 2, 0.5 + position.getZ(i) / 2);
+  const tabletop = mesh(dining, top, "#bb8657");
+  tabletop.position.y = 15.7;
   tabletop.scale.set(29.5, 1, 42);
   tabletop.material = oakTop();
   // Keep the kitchen-side aisle clear, with the loose chair at the screen-left end.
@@ -410,10 +425,11 @@ export function addThirdFloorFurnishings(parent: THREE.Group, { mesh, box, cylin
     const seat = group(dining, "Dining chair", [x, 0, z]);
     seat.rotation.y = x ? -Math.sign(x) * Math.PI / 2 : z > 0 ? Math.PI : 0;
     for (const dx of [-7, 7]) for (const dz of [-7, 7]) {
-      block(seat, [dx, dz < 0 ? 8.3 : 4.0, dz], [1.8, dz < 0 ? 16.6 : 8, 1.8], walnut, 0.23);
+      leg(seat, [dx, dz < 0 ? 8.3 : 4.0, dz], [1.8, dz < 0 ? 16.6 : 8, 1.8], walnut);
     }
-    block(seat, [0, 8.5, 0], [16.3, 2.2, 15.5], "#d5b896", 0.65);
-    block(seat, [0, 14.45, -7.0], [15.8, 4.6, 2.2], oak, 0.58);
+    detail(block(seat, [0, 7.55, 0], [15.6, 0.5, 15.4], walnut, 0.2), "wood", walnut);
+    upholstered(seat, [0, 8.5, 0], [16.3, 2.2, 15.5], "#d5b896", 0.95);
+    curvedBack(seat, [0, 14.45, -7.0], [15.8, 4.6, 2.2], oak);
   }
 
   // Increasing plan Z moves the wall feature left in the fixed isometric view.

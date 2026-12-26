@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { ModelTools } from "../three-floor-model.ts";
 import { finishBox, surfaceMaterial } from "./surface-materials.ts";
+import { detail, furniture } from "./furniture.ts";
 
 type Point = [number, number, number];
 export type Tools = Pick<ModelTools, "mesh" | "cylinder" | "lamp"> & {
@@ -132,9 +133,11 @@ export function addLivingDetails(parent: T.Group, tools: Tools, glass: T.Materia
   }
 
   const table = group(parent, "Square oak side table", [172, 0.15, 424.5]);
-  block(table, [0, 11.925, 0], [15.2, 1.25, 15.2], "#b47d4d", 0.3);
+  const { leg } = furniture(mesh);
+  finishBox(block(table, [0, 11.925, 0], [15.2, 1.25, 15.2], "#b47d4d", 0.5), "wood", "#b47d4d");
+  detail(block(table, [0, 10.96, 0], [13.2, 0.68, 13.2], charcoal, 0.22), "wood", "#633d29");
   for (const x of [-6, 6]) for (const z of [-6, 6])
-    block(table, [x, 5.65, z], [1.55, 11.3, 1.55], "#795037", 0.14);
+    leg(table, [x, 5.65, z], [1.55, 11.3, 1.55], "#795037");
   const rug = group(parent, "White bound wool rug", [128, 0.15, 471]);
   block(rug, [0, 0.17, 0], [54, 0.34, 86], "#e7dfd1", 0.17);
   finishBox(block(rug, [0, 0.37, 0], [52.5, 0.1, 84.5], "#fffefa", 0.05), "fabric", "#fffefa");
