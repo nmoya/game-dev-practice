@@ -1,26 +1,16 @@
 import { Vector3, type Group } from 'three';
-import { game, rise, shaft } from '../config/game.ts';
+import { entranceFoot, game, rise, shaft, skirtX } from '../config/game.ts';
 
-export function inStairs({ x, z }: Vector3) {
-  return x >= shaft[0] && x <= shaft[2] && z >= shaft[1] && z <= shaft[3];
+export function inStairs({ x, y, z }: Vector3) {
+  const foot = y < 0 ? entranceFoot : shaft[3];
+  return x >= shaft[0] && x <= shaft[2] && z >= shaft[1] && z <= foot;
 }
 
 export function roofWaypoint(pos: Vector3, roof: Group) {
   const { x, y, z } = pos;
   const guide = (name: string, x: number, z: number) => ({ name, point: new Vector3(x, y, z) });
-  if (inStairs(pos)) {
-    const radius = (shaft[2] - shaft[0]) / 2;
-    const turn = 385;
-    if (z < turn) {
-      const angle = Math.atan2(turn - z, x - shaft[0]) + 0.3;
-      return guide(
-        'Climb the stairs',
-        shaft[0] + radius * Math.cos(angle),
-        turn - radius * Math.sin(angle),
-      );
-    }
-    return guide('Climb the stairs', 272, 355);
-  }
+  const climb = () => guide('Climb the skirt board', skirtX, shaft[1] - 7);
+  if (inStairs(pos)) return climb();
   if (y > rise * 1.7) {
     const local = roof.worldToLocal(pos.clone());
     const deck = (x: number, z: number, name = 'Broken AC pipe') => ({
@@ -41,13 +31,16 @@ export function roofWaypoint(pos: Vector3, roof: Group) {
     if (x > 230) return guide('Bathroom door', 224, 302);
     return guide('Hallway', 224, 336);
   }
-  if (y < -rise / 2) return guide('Up to floor 3', 272, 432);
+  if (y < -rise / 2) {
+    if (Math.abs(x - skirtX) > 1) return guide('Stair landing', skirtX, game.spawn[2]);
+    return climb();
+  }
   if (y < rise / 2) {
-    if (x > 248 && z < 385) return guide('Hallway', 232, 370);
+    if (x > 248 && z < 385) return guide('Hallway', 232, 355);
     if (x < 212) return guide('Hallway', 216, 374);
     if (x < 255 && z < 439) return guide('Stair landing', 243, 443);
-    if (x < 266) return guide('Stairs', 272, 443);
-    return guide('Up to floor 4', 272, 428);
+    if (x < skirtX - 1) return guide('Stairs', skirtX, 443);
+    return climb();
   }
   if (z < 341 && x < 206) return guide('WC door', 220, 322);
   if (z < 345) return guide('Landing', 230, 355);
@@ -58,8 +51,8 @@ export function roofWaypoint(pos: Vector3, roof: Group) {
   }
   if (x > 248 && z < 436) return guide('Landing', 230, 355);
   if (x < 255 && z < 439) return guide('Roof stairs', 230, 444);
-  if (x < 266) return guide('Roof stairs', 272, 444);
-  return guide('Up to the roof', 272, 428);
+  if (x < skirtX - 1) return guide('Roof stairs', skirtX, 444);
+  return climb();
 }
 
 export function waypoint(pos: Vector3, roof: Group, reachedBedroom: boolean) {

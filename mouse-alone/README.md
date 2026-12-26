@@ -15,7 +15,7 @@ Open the URL Vite prints in a WebGL 2 browser. The green `[mouse-alone]` prompt 
 
 Press Enter on **Start game** or click it. The mouse turns toward the stairs and the objective appears as the camera settles. Reduced motion skips the camera move.
 
-Move with WASD, hold Shift to sprint, jump with Space. Move the mouse to look around (drag if pointer lock is unavailable), scroll to zoom, and press Esc to pause. Walk onto a flight to climb automatically, then follow the curved steps left onto the next floor.
+Move with WASD, hold Shift to sprint, jump with Space. Move the mouse to look around (drag if pointer lock is unavailable), scroll to zoom, and press Esc to pause. The mouse can’t climb the oak steps. Walk or sprint up the pale skirt board along the right wall, then turn left on the landing. The same boards lead back down.
 
 Stuck in the house or ducts? Press **Esc**, then **Tab** from **Resume** and **Enter** on **Restart at entrance**. You can also click it. This starts the climb over immediately and keeps your mute and volume settings. Falling below the world returns you to the same entrance. A wrong duct exit leaves you in a bathroom; find your way back to the roof to try again.
 

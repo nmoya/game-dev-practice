@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { inStairs } from '../world/route.ts';
-import { game, shaft } from '../config/game.ts';
+import { game } from '../config/game.ts';
 import type { physics } from '../world/physics.ts';
 
 export class FollowCamera {
@@ -27,9 +27,7 @@ export class FollowCamera {
     const pos = mouse.position;
     const reset = this.last.distanceTo(pos) > game.sprint * 0.1 + game.stepHeight;
     this.last.copy(pos);
-    const entrance =
-      pos.y < 0 && pos.x >= shaft[0] && pos.x <= shaft[2] && pos.z > shaft[3] && pos.z <= 463.85;
-    const slope = inStairs(pos) || entrance ? Math.cos(this.yaw) : 0;
+    const slope = inStairs(pos) ? Math.cos(this.yaw) : 0;
     this.slope = reset ? slope : T.MathUtils.damp(this.slope, slope, 12, elapsed);
     const height = pos.y + game.cameraLift;
     this.height = reset ? height : T.MathUtils.damp(this.height, height, game.cameraTracking, elapsed);

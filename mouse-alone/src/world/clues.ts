@@ -1,9 +1,9 @@
 import * as T from 'three';
-import { game, rise } from '../config/game.ts';
+import { game, rise, skirtX } from '../config/game.ts';
 import type { outlets } from './pipes.ts';
 
 type Openings = ReturnType<typeof outlets>;
-const crumbs = new T.Vector3(272, -rise, 467);
+const crumbs = new T.Vector3(skirtX, -rise, 467);
 const cheese = new T.Vector3(...game.goal);
 const scent = [
   new T.Vector3(224, 1, 311),
@@ -11,7 +11,7 @@ const scent = [
   ...[0, rise].flatMap((y) => [
     new T.Vector3(258, y + 1, 354),
     new T.Vector3(243, y + 1, 440),
-    new T.Vector3(272, y + 1, 438),
+    new T.Vector3(skirtX, y + 1, 438),
   ]),
 ];
 

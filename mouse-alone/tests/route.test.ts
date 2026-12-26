@@ -5,7 +5,7 @@ import { house } from '../src/world/house.ts';
 import { physics } from '../src/world/physics.ts';
 import { outlets, pipeExit, pipeMaze } from '../src/world/pipes.ts';
 import { waypoint } from '../src/world/route.ts';
-import { game, rise } from '../src/config/game.ts';
+import { entranceFoot, game, rise, shaft, skirtX, skirtWidth } from '../src/config/game.ts';
 
 const livingRoom = () => new Vector3(144, 0.9, 397);
 
@@ -63,9 +63,72 @@ test('the mouse starts grounded on the entrance tiles and can walk straight up t
   const forward = new Vector3(0, 0, -1);
   let p = ground;
   for (let i = 0; i < 420 && p.z > 355; i++) p = move(forward, false, false);
-  expect(p.distanceTo(new Vector3(272, 0.65, 355))).toBeLessThan(1);
+  expect(p.distanceTo(new Vector3(skirtX, 0.65, 355))).toBeLessThan(1);
   world.free();
 });
+
+test('ordinary treads stop walking, sprinting and repeated jumps on every flight', () => {
+  const body = physics(house().root);
+  const forward = new Vector3(0, 0, -1);
+  try {
+    for (const y of [-rise, 0, rise]) {
+      const foot = y < 0 ? entranceFoot : shaft[3];
+      for (const x of [shaft[0] + 3, 272, shaft[2] - skirtWidth - 1]) {
+        for (const [fast, jump] of [
+          [false, false],
+          [true, false],
+          [true, true],
+        ]) {
+          body.place(new Vector3(x, y + 0.65, foot + 5));
+          let p = body.move(new Vector3(), false, false);
+          for (let i = 0; i < 240; i++) p = body.move(forward, fast, jump);
+          expect(p.z).toBeGreaterThan(foot - 1);
+          expect(p.y).toBeGreaterThan(y);
+          expect(p.y).toBeLessThan(y + 7);
+        }
+      }
+    }
+  } finally {
+    body.world.free();
+  }
+});
+
+test.each([false, true])(
+  'both sides of every skirt board support continuous travel (sprint=%s)',
+  (fast) => {
+    const { root, levels } = house();
+    const body = physics(root);
+    const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
+    try {
+      for (const [index, base] of [-rise, 0, rise].entries()) {
+        const board = levels[index].getObjectByName('Maple skirt board')!;
+        const foot = index === 0 ? entranceFoot : shaft[3];
+        const grade = rise / (foot - shaft[1]);
+        for (const sign of [-1, 1]) {
+          const x = skirtX + (sign * skirtWidth) / 4;
+          const up = sign < 0;
+          const target = up ? shaft[1] - 4 : foot + 4;
+          const direction = new Vector3(0, 0, sign);
+          let p = new Vector3(x, base + (up ? 0 : rise) + 0.65, up ? foot + 4 : shaft[1] - 4);
+          body.place(p);
+          for (let i = 0; i < 360 && (target - p.z) * sign > 0; i++) {
+            p = body.move(direction, fast, false);
+            if (p.z <= shaft[1] || p.z >= foot) continue;
+            ray.ray.origin.set(p.x, p.y + 2, p.z);
+            const surface = ray.intersectObject(board)[0].point.y;
+            expect(surface).toBeCloseTo(base + 0.15 + grade * (foot - p.z), 3);
+            expect(Math.abs(p.y - surface - game.radius * Math.hypot(1, grade))).toBeLessThan(0.15);
+            expect(body.motion.grounded).toBe(true);
+          }
+          expect((p.z - target) * sign).toBeGreaterThanOrEqual(0);
+          expect(p.y).toBeCloseTo(base + (up ? rise : 0) + 0.65, 1);
+        }
+      }
+    } finally {
+      body.world.free();
+    }
+  },
+);
 
 test('the inner treads rise toward the hall and meet each floor finish flush', () => {
   const { levels } = house();
@@ -82,23 +145,26 @@ test('the inner treads rise toward the hall and meet each floor finish flush', (
 });
 
 test.each([false, true])(
-  'the stair guide curves left onto all three floors without jumping (sprint=%s)',
+  'the guide follows each board and turns left on the landing without jumping (sprint=%s)',
   (sprint) => {
     const { root, levels } = house();
     const { move, world } = physics(root);
     let p = new Vector3(...game.spawn);
     try {
       for (const height of [0, rise, 2 * rise]) {
-        let turnedWhileClimbing = false;
+        let crossedBoard = false;
         for (let i = 0; i < 1000; i++) {
           p = move(waypoint(p, levels[3], false).point.sub(p).normalize(), sprint, false);
-          if (p.z < 380 && p.x < 269 && p.y < height) turnedWhileClimbing = true;
+          if (p.y > height - 40 && p.y < height - 5) {
+            expect(Math.abs(p.x - skirtX)).toBeLessThan(skirtWidth / 2);
+            crossedBoard = true;
+          }
           if (p.x < 255 && p.z < 380 && p.y > height) break;
         }
-        expect(turnedWhileClimbing, p.toArray().join(',')).toBe(true);
+        expect(crossedBoard, p.toArray().join(',')).toBe(true);
         expect(p.x).toBeLessThan(255);
-        expect(p.z).toBeGreaterThan(362);
-        expect(p.z).toBeLessThan(380);
+        expect(p.z).toBeGreaterThan(345);
+        expect(p.z).toBeLessThan(shaft[1]);
         expect(p.y).toBeCloseTo(height + 0.65, 1);
       }
     } finally {
@@ -183,20 +249,20 @@ test('walk all three flights and through the mouse door both ways to the foot of
     [182, 374, 0],
     [230, 374, 0],
     [230, 355, 0],
-    [272, 355, 0],
-    [272, 472, -50], // Tiled landing beyond the longer entrance flight.
-    [272, 355, 0],
+    [skirtX, 355, 0],
+    [skirtX, 472, -50],
+    [skirtX, 355, 0],
     [230, 355, 0],
     [230, 444, 0],
-    [272, 444, 0],
-    [272, 355, 50],
+    [skirtX, 444, 0],
+    [skirtX, 355, 50],
     [230, 355, 50],
     [230, 444, 50],
-    [272, 444, 50],
-    [272, 355, 100],
+    [skirtX, 444, 50],
+    [skirtX, 355, 100],
     [230, 355, 100],
-    [272, 355, 100],
-    [272, 444, 50],
+    [skirtX, 355, 100],
+    [skirtX, 444, 50],
     [230, 444, 50],
     [230, 531, 50],
     [194, 531, 50],

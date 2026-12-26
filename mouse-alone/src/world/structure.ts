@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { Box } from './domus/floorplan-data.ts';
-import { rise, shaft } from '../config/game.ts';
+import { entranceFoot, rise, shaft, skirtWidth } from '../config/game.ts';
 import { addTrim } from './trim.ts';
 import { entranceLanding } from './domus/example-home/room-layout.ts';
 import { finishBox, surfaceMaterial } from './domus/example-home/surface-materials.ts';
@@ -184,6 +184,16 @@ function flight(level: T.Group, destination: T.Group, incomingPivot?: number) {
   const stairs = new T.Group();
   stairs.name = 'Oak staircase';
   level.add(stairs);
+  const inner = r - skirtWidth / level.scale.x;
+  const height = rise / level.scale.y;
+  const length = Math.hypot(height, b - z);
+  const thickness = 2 * step;
+  const board = block(stairs, [inner, -length / 2, r, length / 2], -thickness, 0, 0xffd68a, 'wood');
+  board.name = 'Maple skirt board';
+  board.userData.skirt = true;
+  board.position.set((inner + r) / 2, height / 2 + 0.15 / level.scale.y, (b + z) / 2);
+  board.rotation.x = Math.atan2(height, b - z);
+  board.translateY(-thickness / 2);
   const edge = new T.InstancedMesh(
     new T.BoxGeometry(r - x, 0.1, 0.18),
     surfaceMaterial('wood', 0xe3b678),
@@ -206,8 +216,8 @@ function flight(level: T.Group, destination: T.Group, incomingPivot?: number) {
     const top = (i + 1) * step + (i === count - 1 ? finishHeight : 0);
     const color = i % 2 ? 0xa56539 : 0xb67746;
     const left = i < straight ? x : bend;
-    block(stairs, [left, end - run, r, end], top - 2 * step, top, color, 'wood');
-    nosing(i, left, end, r, end, top);
+    block(stairs, [left, end - run, inner, end], top - 2 * step, top, color, 'wood');
+    nosing(i, left, end, inner, end, top);
     if (i < straight) continue;
     const outline = [
       new T.Vector2(x, -pivot),
@@ -251,7 +261,7 @@ function flight(level: T.Group, destination: T.Group, incomingPivot?: number) {
 
 export function connect(levels: T.Group[]) {
   const [entrance, living, , roof] = levels;
-  entrance.position.set(199, -rise, 344);
+  entrance.position.set(199, -rise, entranceFoot - entranceLanding * entrance.scale.z);
   roof.position.set(55, 2 * rise, 134);
   // Slide the glazed doors apart so the hall is accessible from the lounge.
   const doors = living.getObjectByName('White glazed double doors to staircase')!;

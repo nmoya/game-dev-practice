@@ -2,7 +2,7 @@ import R from '@dimforge/rapier3d-compat';
 import { BoxGeometry, Group, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { beforeAll, expect, test } from 'vitest';
 import { FollowCamera } from '../src/camera/follow.ts';
-import { game } from '../src/config/game.ts';
+import { entranceFoot, game, rise, shaft, skirtX } from '../src/config/game.ts';
 import { house } from '../src/world/house.ts';
 import { physics } from '../src/world/physics.ts';
 import { pipeMaze } from '../src/world/pipes.ts';
@@ -20,36 +20,57 @@ function box(x: number, y: number, z: number, w: number, h: number, d: number) {
 const start = new Vector3(0, 0.51, 0);
 const still = new Vector3();
 
-test('sprinting up the entrance stairs keeps a clear view at different render rates', () => {
+test.each([-rise, 0, rise])('both directions on the board at Y=%s keep a smooth, clear view', (base) => {
   const body = physics(house().root);
-  const forward = new Vector3(0, 0, -1);
+  const foot = base < 0 ? entranceFoot : shaft[3];
+  const bottom = base < 0 ? game.spawn[2] : foot + 8;
+  const top = shaft[1] - 7;
+  const grade = rise / (foot - shaft[1]);
   try {
-    const positions = [30, 60, 144].map((fps) => {
-      const follow = new FollowCamera();
-      const camera = new PerspectiveCamera(58, 16 / 9, 0.04, 3000);
-      const mouse = new Group();
-      mouse.position.set(...game.spawn);
-      body.place(mouse.position);
-      let ticks = 0;
-      for (let frame = 1; frame <= 4 * fps; frame++) {
-        while (ticks < Math.floor(frame / (fps * game.step))) {
-          mouse.position.copy(body.move(mouse.position.z > 355 ? forward : still, true, false));
-          ticks++;
+    for (const sign of [-1, 1]) {
+      const forward = new Vector3(0, 0, sign);
+      const up = sign < 0;
+      const end = up ? top : bottom;
+      const positions = [30, 60, 144].map((fps) => {
+        const follow = new FollowCamera();
+        follow.yaw = up ? 0 : Math.PI;
+        const camera = new PerspectiveCamera(58, 16 / 9, 0.04, 3000);
+        const mouse = new Group();
+        mouse.position.set(skirtX, base + (up ? 0 : rise) + 0.65, up ? bottom : top);
+        body.place(mouse.position);
+        let ticks = 0;
+        let previousZ = mouse.position.z;
+        let cameraY = 0;
+        for (let frame = 1; frame <= 4 * fps; frame++) {
+          while (ticks < Math.floor(frame / (fps * game.step))) {
+            const moving = sign * (end - mouse.position.z) > 0;
+            mouse.position.copy(body.move(moving ? forward : still, true, false));
+            ticks++;
+          }
+          follow.follow(camera, mouse, body.clearance, 1 / fps);
+          camera.updateMatrixWorld();
+          const { z } = mouse.position;
+          if (z > shaft[1] + 16 && z < foot - 16) {
+            const expected = grade * (previousZ - z);
+            expect(Math.abs(camera.position.y - cameraY - expected)).toBeLessThan(0.16);
+          }
+          previousZ = z;
+          cameraY = camera.position.y;
+          const view = camera.position.clone().sub(mouse.position);
+          const distance = view.length();
+          expect(distance).toBeGreaterThan(1.8);
+          expect(body.rayDistance(mouse.position, view.normalize(), distance)).toBeCloseTo(distance, 3);
+          expect(body.clearance(mouse.position, view, distance, 0)).toBeCloseTo(distance, 3);
+          expect(camera.position.x).toBeLessThan(shaft[2] - game.cameraRadius);
+          expect(Math.abs(mouse.position.clone().project(camera).y)).toBeLessThan(0.6);
         }
-        follow.follow(camera, mouse, body.clearance, 1 / fps);
-        camera.updateMatrixWorld();
-        const view = camera.position.clone().sub(mouse.position);
-        const distance = view.length();
-        expect(distance).toBeGreaterThan(1.8);
-        expect(body.rayDistance(mouse.position, view.normalize(), distance)).toBeCloseTo(distance, 3);
-        expect(Math.abs(mouse.position.clone().project(camera).y)).toBeLessThan(0.6);
-      }
-      expect(mouse.position.y).toBeCloseTo(0.65, 1);
-      expect(mouse.position.z).toBeLessThanOrEqual(355);
-      return mouse.position;
-    });
-    expect(positions[0]).toEqual(positions[1]);
-    expect(positions[0]).toEqual(positions[2]);
+        expect(mouse.position.y).toBeCloseTo(base + (up ? rise : 0) + 0.65, 1);
+        expect(sign * (mouse.position.z - end)).toBeGreaterThanOrEqual(0);
+        return mouse.position;
+      });
+      expect(positions[0]).toEqual(positions[1]);
+      expect(positions[0]).toEqual(positions[2]);
+    }
   } finally {
     body.world.free();
   }
