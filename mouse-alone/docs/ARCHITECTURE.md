@@ -53,7 +53,13 @@ The largest savings came from removing distant furniture submissions. Instancing
 
 ## Simulation
 
-`src/world/physics.ts` converts mesh bounds on all levels into static Rapier boxes, with a spherical character controller and explicit gravity. Thin decorations and instanced details are excluded. Boxes approximate curves and rotated furniture; add targeted proxies when designing tight routes. `src/camera/follow.ts` shortens the camera arm using a ray against the same colliders. Mouse visuals and the cheese are independent procedural meshes. The HUD pairs a fixed objective with a clue from `src/ui/hint.ts` based on height, active scene and pickup availability. Pickup always uses 3D distance to the cheese.
+`src/world/physics.ts` converts mesh bounds on all levels into static Rapier boxes, with a spherical character controller and explicit gravity. Thin decorations and instanced details are excluded. Boxes approximate curves and rotated furniture; add targeted proxies when designing tight routes.
+
+Horizontal velocity approaches the requested walk or sprint velocity each fixed step, with faster braking and direction changes. Facing turns along the shorter arc. A jump pressed up to 80 ms before landing can fire on the next grounded step. Placement clears momentum and pending jumps before applying any outlet launch. Autostep and ground snap cover a single 1.56-unit riser. Movement and camera tuning live in `src/config/game.ts`.
+
+`src/camera/follow.ts` damps the aim height, stair pitch and return to the requested zoom using elapsed seconds. It sweeps a small sphere along the arm and checks the final sightline from the mouse against the same colliders. Obstructions shorten the arm immediately. When backed into a wall the view rises, or shifts sideways under low cover, without changing input yaw. Large position changes reset the follow history. The ground shadow uses a separate ray.
+
+Mouse visuals and the cheese are independent procedural meshes. The HUD pairs a fixed objective with a clue from `src/ui/hint.ts` based on height, active scene and pickup availability. Pickup always uses 3D distance to the cheese.
 
 `src/world/pipes.ts` checks both torn ends in roof-local coordinates and places the outlets in the upper WC, living-floor bathroom and bedroom. The pipe scene has its own Rapier world; only the duct shell collides. Scene changes transfer the mouse and shadow, reset vertical velocity and switch camera queries to the active world. Only the bedroom AC exit unlocks pickup. Route tests use `roofWaypoint` and `waypoint` from `src/world/route.ts` to simulate navigation.
 

@@ -34,35 +34,79 @@ export function physics(root: T.Group, spawn = new T.Vector3(...game.spawn)) {
   );
   const controller = world.createCharacterController(0.025);
   // Clear a 1.56-unit riser, but require enough tread depth to support the mouse.
-  controller.enableAutostep(1.85, 0.6, false);
-  controller.enableSnapToGround(1.7);
+  controller.enableAutostep(game.stepHeight, game.treadDepth, false);
+  controller.enableSnapToGround(game.stepHeight);
+  const velocity = new T.Vector3();
+  let grounded = false;
+  let buffered = 0;
   let vertical = 0;
   world.step();
   function move(direction: T.Vector3, fast: boolean, jump: boolean) {
-    if (jump && controller.computedGrounded()) vertical = game.jump;
+    if (jump) buffered = game.jumpBuffer;
+    if (grounded && buffered > 0) {
+      vertical = game.jump;
+      buffered = 0;
+    }
+    buffered = Math.max(0, buffered - game.step);
     vertical -= game.gravity * game.step;
-    const delta = direction.clone().multiplyScalar(fast ? game.sprint : game.speed);
+    const target = direction
+      .clone()
+      .clampLength(0, 1)
+      .multiplyScalar(fast ? game.sprint : game.speed);
+    const change = target.sub(velocity);
+    const rate = !direction.lengthSq()
+      ? game.braking
+      : change.dot(velocity) < 0
+        ? game.turning
+        : game.acceleration;
+    velocity.add(change.clampLength(0, rate * game.step));
+    const delta = velocity.clone();
     delta.y = vertical;
     controller.computeColliderMovement(mouse, delta.multiplyScalar(game.step));
     const movement = controller.computedMovement();
-    if (controller.computedGrounded() || (vertical > 0 && movement.y < delta.y - 0.01)) vertical = 0;
+    grounded = controller.computedGrounded();
+    if (grounded || (vertical > 0 && movement.y < delta.y - 0.01)) vertical = 0;
     const position = new T.Vector3().copy(mouse.translation()).add(movement);
     if (position.y < -rise - 8) {
-      position.copy(spawn);
-      vertical = 0;
+      place(spawn);
+      return spawn.clone();
     }
     mouse.setTranslation(position);
     world.step();
     return position;
   }
-  function clearance(origin: T.Vector3, direction: T.Vector3, distance: number) {
+  function rayDistance(origin: T.Vector3, direction: T.Vector3, distance: number) {
     const hit = world.castRay(new R.Ray(origin, direction), distance, true, undefined, undefined, mouse);
-    return hit ? Math.max(0.1, hit.timeOfImpact - 0.2) : distance;
+    return hit?.timeOfImpact ?? distance;
+  }
+  const probe = new R.Ball(game.cameraRadius);
+  const rotation = R.RotationOps.identity();
+  function clearance(origin: T.Vector3, direction: T.Vector3, distance: number, margin = 0.2) {
+    const hit = world.castShape(
+      origin,
+      rotation,
+      direction,
+      probe,
+      0,
+      distance,
+      true,
+      undefined,
+      undefined,
+      mouse,
+    );
+    if (!hit || !margin) return hit?.time_of_impact ?? distance;
+    return Math.max(
+      0,
+      Math.min(hit.time_of_impact, rayDistance(origin, direction, distance + margin) - margin),
+    );
   }
   function place(position: T.Vector3, upwardSpeed = 0) {
+    velocity.setScalar(0);
+    grounded = false;
+    buffered = 0;
     vertical = upwardSpeed;
     mouse.setTranslation(position);
     world.step();
   }
-  return { move, clearance, world, place };
+  return { move, clearance, rayDistance, world, place };
 }

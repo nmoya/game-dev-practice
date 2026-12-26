@@ -143,7 +143,14 @@ async function boot() {
       .applyAxisAngle(new T.Vector3(0, 1, 0), follow.yaw);
     const pos = body.move(direction, keys.has('ShiftLeft') || keys.has('ShiftRight'), jump);
     jump = false;
-    if (direction.lengthSq()) mouse.root.rotation.y = Math.atan2(-direction.x, -direction.z);
+    if (direction.lengthSq()) {
+      const turn = Math.atan2(-direction.x, -direction.z) - mouse.root.rotation.y;
+      mouse.root.rotation.y += T.MathUtils.clamp(
+        Math.atan2(Math.sin(turn), Math.cos(turn)),
+        -game.turnRate * game.step,
+        game.turnRate * game.step,
+      );
+    }
     if (body === home && inside(pos)) {
       body = pipes.body;
       pos.copy(pipes.spawn);
@@ -191,7 +198,7 @@ async function boot() {
       now / 1000,
       ['KeyW', 'KeyS', 'KeyA', 'KeyD'].some((k) => keys.has(k)),
     );
-    const ground = body.clearance(pos, new T.Vector3(0, -1, 0), 2) + 0.2;
+    const ground = body.rayDistance(pos, new T.Vector3(0, -1, 0), 2);
     shadow.position.set(pos.x, pos.y - ground + 0.016, pos.z);
     shadow.rotation.z = mouse.root.rotation.y;
     shadow.material.opacity = 0.42 * (1 - T.MathUtils.smoothstep(ground, game.radius, 1));
@@ -217,7 +224,7 @@ async function boot() {
         innerHeight,
       );
     } else {
-      follow.follow(camera, mouse.root, body.clearance, elapsed);
+      follow.follow(camera, mouse.root, body.clearance, state === 'playing' ? elapsed : 0);
       const clue = explorationHint(pos.y, body === pipes.body, canTakeCheese);
       if (hint.textContent !== clue) hint.textContent = clue;
       if (body === pipes.body) {
