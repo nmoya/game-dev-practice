@@ -67,6 +67,8 @@ Horizontal velocity approaches the requested walk or sprint velocity each fixed 
 
 `src/player/mouse.ts` builds the visual rig beneath a root reserved for position and facing. Each play tick passes `body.motion` (actual horizontal travel per second, vertical speed, ground contact and placement), the signed turn in radians and a sniff cue to `mouse.animate`. Gait blends with speed; ground contact distinguishes stair travel from jumps. Placement clears tail lag and landing history. Only the intro advances idle motion on render time. Paused and inspection views hold the pose.
 
+`src/world/house-motion.ts` samples house play time once per rendered play frame. The office cats breathe from the cushion up and occasionally lift their curled tails; only rooftop foliage sways. These local transforms leave the original static colliders and cached fixture shadows in place. Pause and inspection hold the last pose.
+
 `src/world/clues.ts` shares world-space anchors between local impressions and decorative instances. The draft and leaf paths start from the transforms of the amber slit and torn rims in `pipes.ts`. The clue group is a sibling of the house, outside the collision and lighting bakes. Motion samples accumulated house play time and freezes on pause. Inspection views hide the group.
 
 The HUD pairs a fixed objective with `src/ui/hint.ts`. Local impressions override height hints; duct and pickup prompts take precedence. Proximity triggers sniffing independently of pickup, including near the crumbs and drifting scent. Cold air at either bathroom exit gives way to scent near the door without persistent route state.

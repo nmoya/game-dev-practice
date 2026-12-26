@@ -19,12 +19,16 @@ export function addCurledCat(bed: THREE.Group, mesh: ModelTools["mesh"], cushion
     result.scale.set(...scale);
     return result;
   };
-  oval(cat, [-0.9, 1.2, -0.8], [3.45, 1.45, 3.8]).rotation.y = -0.3;
+  const body = oval(cat, [-0.9, 1.2, -0.8], [3.45, 1.45, 3.8]);
+  body.name = "Sleeping flank";
+  body.rotation.y = -0.3;
   const tail = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-3.2, 0.85, -2.6), new THREE.Vector3(-3.9, 0.75, 0.8),
     new THREE.Vector3(-2.2, 0.62, 3.6), new THREE.Vector3(0.9, 0.55, 3.35),
   ]);
-  part(cat, new THREE.TubeGeometry(tail, 12, 0.48, 8, false), fur, 0, 0, 0);
+  const curl = part(cat, new THREE.TubeGeometry(tail, 12, 0.48, 8, false), fur, 0, 0, 0);
+  curl.name = "Curled tail";
+  curl.pivot = tail.getPoint(0);
 
   const face = new THREE.Group();
   face.name = markings === "cream" ? "Cream face markings" : "Black face markings";

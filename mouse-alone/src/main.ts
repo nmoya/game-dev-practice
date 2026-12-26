@@ -3,6 +3,7 @@ import R from '@dimforge/rapier3d-compat';
 import { explorationHint } from './ui/hint.ts';
 import { outlets, pipePassage, pipeMaze } from './world/pipes.ts';
 import { house } from './world/house.ts';
+import { houseMotion } from './world/house-motion.ts';
 import { houseRenderer, mouseShadow } from './world/house-renderer.ts';
 import { createLighting } from './world/lighting.ts';
 import { physics } from './world/physics.ts';
@@ -48,9 +49,10 @@ async function boot() {
   const openings = outlets(levels);
   const audio = sound(root);
   const clues = createClues(openings);
-  let clueTime = 0;
+  let houseTime = 0;
   let nearby: ReturnType<typeof nearbyClue>;
   const home = physics(root);
+  const animateHouse = houseMotion(levels);
   const pipes = pipeMaze();
   let pipeTime = 0;
   let canTakeCheese = false;
@@ -194,7 +196,7 @@ async function boot() {
     mouse.animate(game.step, body.motion, mouse.root.rotation.y - facing, sniff);
     audio.tick(pos, follow.yaw, body === pipes.body, body.motion, sniff);
     if (body === pipes.body) return;
-    clueTime += game.step;
+    houseTime += game.step;
     updateFixtures(pos);
     const pickup = cheesePickup(passage.reachedBedroom, distance, keys.has('KeyE'));
     canTakeCheese = pickup === 'ready';
@@ -257,7 +259,10 @@ async function boot() {
         return;
       }
     }
-    if (state === 'playing') clues.update(clueTime);
+    if (state === 'playing') {
+      clues.update(houseTime);
+      animateHouse(houseTime);
+    }
     if (state !== 'house') lighting.update(pos, camera);
     renderHouse(camera);
     overviewRendered = state === 'house';
