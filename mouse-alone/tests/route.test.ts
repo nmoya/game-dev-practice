@@ -1,6 +1,7 @@
 import { test, expect, beforeAll } from 'vitest';
 import R from '@dimforge/rapier3d-compat';
-import { Raycaster, Vector3 } from 'three';
+import { Mesh, Raycaster, Vector3 } from 'three';
+import { surfaceMaterial } from '../src/world/domus/example-home/surface-materials.ts';
 import { house } from '../src/world/house.ts';
 import { physics } from '../src/world/physics.ts';
 import { outlets, pipeExit, pipeMaze } from '../src/world/pipes.ts';
@@ -129,6 +130,52 @@ test.each([false, true])(
     }
   },
 );
+
+test('the open-side handrails climb with the treads and leave the turn clear', () => {
+  const { levels } = house();
+  const [left, front, right, foot] = shaft;
+  for (const index of [1, 2]) {
+    const stairs = levels[index].getObjectByName('Oak staircase')!;
+    const rail = stairs.getObjectByName('White stair handrail')!;
+    const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
+    for (const fraction of [0.05, 0.4, 0.75]) {
+      const z = foot - fraction * (foot - front);
+      ray.ray.origin.set(left + 1, (index + 1) * rise, z);
+      const y = ray.intersectObject(rail)[0].point.y;
+      ray.ray.origin.x = left + 3;
+      const clearance = y - ray.intersectObject(stairs)[0].point.y;
+      expect(clearance).toBeGreaterThan(18);
+      expect(clearance).toBeLessThan(21);
+      ray.ray.origin.x = right - 1;
+      expect(ray.intersectObject(rail)).toHaveLength(0);
+    }
+    ray.ray.origin.set(left + 1, (index + 1) * rise, front + 5);
+    expect(ray.intersectObject(rail)).toHaveLength(0);
+  }
+});
+
+test('looking up across each flight reveals continuous wall plaster under steps, turn and skirt', () => {
+  const { levels } = house();
+  const ray = new Raycaster(new Vector3(), new Vector3(0, 1, 0));
+  for (const [index, foot] of [entranceFoot, shaft[3], shaft[3]].entries()) {
+    const stairs = levels[index].getObjectByName('Oak staircase')!;
+    for (const x of [shaft[0] + 1, 267, 275, skirtX]) {
+      for (const fraction of [0.08, 0.5, 0.82, 0.96]) {
+        ray.ray.origin.set(x, (index - 1) * rise - 5, foot - fraction * (foot - shaft[1]));
+        const hit = ray.intersectObject(stairs)[0];
+        expect((hit.object as Mesh).material).toBe(surfaceMaterial('plaster', 0xe3c9aa));
+        expect(hit.distance).toBeCloseTo(5 + fraction * rise - (3 * rise) / 32, 3);
+      }
+    }
+    const side = new Raycaster(
+      new Vector3(shaft[0] - 2, index * rise - 6, shaft[1] + (foot - shaft[1]) * 0.2),
+      new Vector3(1, 0, 0),
+    );
+    const infill = side.intersectObject(stairs)[0];
+    expect(infill.distance).toBeCloseTo(2);
+    expect((infill.object as Mesh).material).toBe(surfaceMaterial('plaster', 0xe3c9aa));
+  }
+});
 
 test('the inner treads rise toward the hall and meet each floor finish flush', () => {
   const { levels } = house();

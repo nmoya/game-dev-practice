@@ -26,7 +26,7 @@ export function physics(root: T.Group, spawn = new T.Vector3(...game.spawn)) {
       flights.push({ foot, grade: rise / (foot.z - shaft[1]) });
       return;
     }
-    if (part.userData.winder) {
+    if (part.userData.convex) {
       const vertices = part.geometry.attributes.position.clone().applyMatrix4(part.matrixWorld);
       world.createCollider(R.ColliderDesc.convexHull(vertices.array)!);
       return;

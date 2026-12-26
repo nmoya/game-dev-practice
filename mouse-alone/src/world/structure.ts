@@ -194,6 +194,15 @@ function flight(level: T.Group, destination: T.Group, incomingPivot?: number) {
   board.position.set((inner + r) / 2, height / 2 + 0.15 / level.scale.y, (b + z) / 2);
   board.rotation.x = Math.atan2(height, b - z);
   board.translateY(-thickness / 2);
+  const elevation = (depth: number) => ((b - depth) * step) / run;
+  function incline(mesh: T.Mesh) {
+    mesh.geometry.applyMatrix4(new T.Matrix4().makeShear(0, 0, 0, 0, 0, -step / run));
+    mesh.position.y += elevation(mesh.position.z);
+    mesh.userData.convex = true;
+  }
+  const soffit = block(stairs, [x, z, r, b], -3 * step, -0.5 * step, plaster);
+  soffit.name = 'Plaster stair soffit';
+  incline(soffit);
   const edge = new T.InstancedMesh(
     new T.BoxGeometry(r - x, 0.1, 0.18),
     surfaceMaterial('wood', 0xe3b678),
@@ -233,28 +242,51 @@ function flight(level: T.Group, destination: T.Group, incomingPivot?: number) {
     tread.position.y = top - 2 * step;
     finishBox(tread, 'wood', color);
     tread.castShadow = tread.receiveShadow = true;
-    tread.userData.winder = true;
+    tread.userData.convex = true;
     stairs.add(tread);
+    if (i > straight) {
+      const support = new T.Mesh(geometry.clone());
+      const positions = support.geometry.attributes.position;
+      for (let j = 0; j < positions.count; j++) {
+        const bottom = elevation(positions.getZ(j)) - 2.5 * step;
+        positions.setY(j, positions.getY(j) < step ? bottom : tread.position.y);
+      }
+      support.geometry.computeVertexNormals();
+      finishBox(support, 'plaster', plaster);
+      support.castShadow = support.receiveShadow = true;
+      support.userData.convex = true;
+      stairs.add(support);
+    }
     nosing(count + i - straight, x, pivot, bend, end, top);
   }
-  // Guard the long edges while leaving both landings open.
-  for (const side of [x, r]) {
-    if (incomingPivot === undefined || side === r) {
-      block(level, [side - 0.35, z, side + 0.35, b], 0, ceiling / level.scale.y, plaster);
-      continue;
-    }
+  block(level, [r - 0.35, z, r + 0.35, b], 0, ceiling / level.scale.y, plaster);
+  if (incomingPivot === undefined) {
+    block(level, [x - 0.35, z, x + 0.35, b], 0, ceiling / level.scale.y, plaster);
+  } else {
     const fence = new T.Group();
     fence.name = 'White wooden stair fence';
-    level.add(fence);
+    stairs.add(fence);
     const white = 0xfffaf0;
     const start = (incomingPivot - level.position.z) / level.scale.z;
-    const spacing = (b - start) / 12;
-    for (let i = 0; i <= 12; i++) {
-      const center = start + spacing * i;
+    block(fence, [x - 1, start, x, b], 0, 2, white, 'wood');
+    const side = x + 1;
+    const railHeight = 17 + step;
+    for (let i = 0; i < straight; i += 2) {
+      const center = b - run * (i + 0.5);
       const half = i % 6 === 0 ? 0.9 : 0.55;
-      block(fence, [side - half, center - half, side + half, center + half], 0, 18, white, 'wood');
+      const base = (i + 1) * step;
+      block(
+        fence,
+        [side - half, center - half, side + half, center + half],
+        base,
+        base + 18,
+        white,
+        'wood',
+      );
     }
-    for (const y of [0, 17]) block(fence, [side - 1, start, side + 1, b], y, y + 2, white, 'wood');
+    const rail = block(fence, [x, pivot, x + 2, b], railHeight, railHeight + 2, white, 'wood');
+    rail.name = 'White stair handrail';
+    incline(rail);
   }
   return level.position.z + pivot * level.scale.z;
 }
