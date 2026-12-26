@@ -1,8 +1,9 @@
 import R from '@dimforge/rapier3d-compat';
-import { Group, PerspectiveCamera, Raycaster, Vector3 } from 'three';
+import { PerspectiveCamera, Raycaster, Vector3 } from 'three';
 import { expect, test } from 'vitest';
 import { FollowCamera } from '../src/camera/follow.ts';
 import { game, rise } from '../src/config/game.ts';
+import { createMouse } from '../src/player/mouse.ts';
 import { cheese, feast, mattressLanding } from '../src/world/cheese.ts';
 import { house } from '../src/world/house.ts';
 import { physics } from '../src/world/physics.ts';
@@ -31,7 +32,9 @@ test('the automatic walk climbs the blanket, bites once, rests and fades on play
     expect(mattressLanding(true, body.motion.grounded, position, outlet)).toBe(true);
     const camera = new FollowCamera();
     const view = new PerspectiveCamera(58, 16 / 9);
-    const mouse = new Group();
+    const { root: mouse, animate } = createMouse();
+    mouse.rotation.y = -Math.PI / 2;
+    const head = mouse.getObjectByName('head')!;
     const wedge = cheese();
     const ending = feast(body, camera, wedge);
     let bites = 0;
@@ -39,8 +42,13 @@ test('the automatic walk climbs the blanket, bites once, rests and fades on play
     let fading = false;
     let pulling = false;
     let asleepAtNight = false;
-    for (let i = 0; i < 360 && ending.opacity > 0; i++) {
+    let sleepingSeconds = 0;
+    for (let i = 0; i < 10 / game.step && ending.opacity > 0; i++) {
       const pose = ending.step(position);
+      const turn = pose.facing - mouse.rotation.y;
+      expect(Math.abs(turn)).toBeLessThan(0.12);
+      mouse.rotation.y = pose.facing;
+      animate(game.step, body.motion, turn, false, pose);
       if (pose.tucked > 0 && pose.tucked < 1) {
         expect(wedge.visible).toBe(false);
         expect(ending.opacity).toBe(1);
@@ -59,6 +67,7 @@ test('the automatic walk climbs the blanket, bites once, rests and fades on play
       view.lookAt(ending.focus(position));
       if (pose.bite) {
         bites++;
+        expect(head.getWorldPosition(new Vector3()).x).toBeGreaterThan(position.x);
         expect(position.distanceTo(wedge.position)).toBeLessThan(2.2);
         expect(body.motion.grounded).toBe(true);
         wedge.updateMatrixWorld();
@@ -70,7 +79,21 @@ test('the automatic walk climbs the blanket, bites once, rests and fades on play
         ).toHaveLength(0);
       }
       if (pose.settled === 1 && ending.opacity === 1) {
+        if (!rested) {
+          mouse.updateMatrixWorld();
+          view.updateMatrixWorld();
+          const muzzle = mouse.getObjectByName('muzzle')!.getWorldPosition(new Vector3());
+          const screen = muzzle.clone().project(view);
+          expect(Math.max(Math.abs(screen.x), Math.abs(screen.y), Math.abs(screen.z))).toBeLessThan(1);
+          const ray = new Raycaster(view.position, muzzle.clone().sub(view.position).normalize());
+          ray.far = view.position.distanceTo(muzzle);
+          expect(ray.intersectObject(mouse.getObjectByName('quilt')!)).toHaveLength(0);
+        }
         rested = true;
+        sleepingSeconds += game.step;
+        const face = head.getWorldPosition(new Vector3());
+        expect(face.x).toBeLessThan(position.x - 0.3);
+        expect(view.position.x).toBeLessThan(face.x);
         expect(wedge.visible).toBe(false);
         expect(body.motion.speed).toBeLessThan(0.01);
       }
@@ -86,6 +109,7 @@ test('the automatic walk climbs the blanket, bites once, rests and fades on play
       }
     }
     expect(bites).toBe(1);
+    expect(sleepingSeconds).toBeGreaterThanOrEqual(3);
     expect(fading).toBe(true);
     expect(ending.opacity).toBe(0);
     expect(camera.distance).toBeLessThan(game.cameraDistance);

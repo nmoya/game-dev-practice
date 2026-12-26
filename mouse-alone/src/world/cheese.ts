@@ -18,15 +18,16 @@ export function mattressLanding(
 }
 
 export function feast(body: ReturnType<typeof physics>, follow: FollowCamera, target: T.Group) {
-  const { speed, biteDistance, chew, tuck, rest, fade } = game.ending;
-  const bedtime = chew + tuck;
+  const { speed, biteDistance, chew, turn, tuck, rest, fade } = game.ending;
+  const tuckStart = chew + turn;
+  const bedtime = tuckStart + tuck;
   const fadeStart = bedtime + rest;
   const zoom = follow.distance;
   const goal = target.position.clone();
   let elapsed = 0;
   let eating = 0;
   let approach = 0;
-  let tucked = 0;
+  let turned = 0;
   const direction = new T.Vector3();
   function step(position: T.Vector3) {
     elapsed += game.step;
@@ -36,9 +37,9 @@ export function feast(body: ReturnType<typeof physics>, follow: FollowCamera, ta
     position.copy(body.move(direction, false, false));
 
     approach = T.MathUtils.smootherstep(elapsed, 0.7, 2.2);
-    const close = T.MathUtils.smootherstep(eating, 0, chew + 0.6);
-    tucked = T.MathUtils.smootherstep(eating, chew, bedtime);
-    follow.yaw = T.MathUtils.lerp(-Math.PI / 2, 0.22, approach) + 0.46 * close;
+    const close = T.MathUtils.smootherstep(eating, 0, bedtime);
+    turned = T.MathUtils.smootherstep(eating, chew, tuckStart);
+    follow.yaw = T.MathUtils.lerp(-Math.PI / 2, 0.22, approach) - 0.9 * turned;
     follow.pitch = T.MathUtils.lerp(0.18, 0.26, approach);
     follow.distance = T.MathUtils.lerp(zoom, 5, approach) - 1.8 * close;
     const eaten = T.MathUtils.smoothstep(eating, 0, chew);
@@ -49,8 +50,9 @@ export function feast(body: ReturnType<typeof physics>, follow: FollowCamera, ta
     return {
       bite,
       chewing: Math.sin(Math.PI * eaten) * (0.5 + 0.5 * Math.cos(6 * Math.PI * eaten)),
-      tucked,
-      settled: T.MathUtils.smoothstep(eating, chew + tuck * 0.6, bedtime + 0.25),
+      facing: -Math.PI / 2 - Math.PI * turned,
+      tucked: T.MathUtils.smootherstep(eating, tuckStart, bedtime),
+      settled: T.MathUtils.smoothstep(eating, tuckStart + tuck * 0.6, bedtime + 0.25),
     };
   }
   return {
@@ -63,7 +65,7 @@ export function feast(body: ReturnType<typeof physics>, follow: FollowCamera, ta
     },
     focus(position: T.Vector3) {
       return new T.Vector3(
-        0.75 * approach - 0.65 * tucked,
+        0.75 * approach - 0.85 * turned,
         T.MathUtils.lerp(game.cameraLift, 0.2, approach),
         0,
       ).add(position);

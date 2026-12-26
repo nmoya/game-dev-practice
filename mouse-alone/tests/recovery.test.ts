@@ -89,7 +89,7 @@ test('falls and restarts clear both worlds, interrupted passages and the feast b
       ).toBe(id === 'bedroom');
       if (id === 'bedroom') {
         const ending = feast(home, run.follow, target);
-        for (let i = 0; i < 360 && ending.opacity; i++) ending.step(pos);
+        for (let i = 0; i < 10 / game.step && ending.opacity; i++) ending.step(pos);
         expect(ending.opacity).toBe(0);
         expect(target.visible).toBe(false);
       } else {

@@ -23,7 +23,7 @@ During play press **M** to mute or unmute, **[** to lower the volume and **]** t
 
 Explore the house to find a way onto the bed. Watch for drifting specks, drafts and warm light, and notice when the mouse sniffs. Crumbs are clues, not pickups.
 
-Land on the mattress from the bedroom duct and the mouse takes over, scampers to the cheese, eats it and pulls a quilt up to sleep as night falls. Pause and sound controls still work. When the scene fades into **Victory!**, choose **Play again** to return to the start screen.
+Land on the mattress from the bedroom duct and the mouse takes over, scampers to the cheese, eats it and turns toward the pillows. He pulls up a quilt and sleeps for a few seconds as night falls. Pause and sound controls still work. When the scene fades into **Victory!**, choose **Play again** to return to the start screen.
 
 ## House review (local development)
 

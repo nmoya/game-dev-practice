@@ -177,7 +177,9 @@ async function boot() {
     const { body } = passage;
     if (ending) {
       const pose = ending.step(mouse.root.position);
-      mouse.animate(game.step, body.motion, 0, false, pose);
+      const turn = pose.facing - mouse.root.rotation.y;
+      mouse.root.rotation.y = pose.facing;
+      mouse.animate(game.step, body.motion, turn, false, pose);
       audio.tick(mouse.root.position, follow.yaw, false, body.motion, false);
       if (pose.bite) audio.munch();
       canvas.style.opacity = String(ending.opacity);
@@ -293,7 +295,7 @@ async function boot() {
     renderer.toneMappingExposure = T.MathUtils.lerp(1.45, 0.22, night);
     if (ending) {
       portrait.color.setHex(0x87baff);
-      portrait.position.set(pos.x + 1.5, pos.y + 2.6, pos.z + 1.8);
+      portrait.position.set(pos.x - 1.5, pos.y + 2.6, pos.z + 1.8);
       portrait.intensity = 30 * night;
     }
     lighting.update(pos, camera);
