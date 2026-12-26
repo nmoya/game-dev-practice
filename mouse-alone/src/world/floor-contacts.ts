@@ -10,7 +10,12 @@ export function floorContacts(levels: T.Group[]) {
   const pixels = new Uint8Array(width * height * 4);
   levels.forEach((level, channel) => {
     level.traverseVisible((part) => {
-      if (!(part instanceof T.Mesh) || part instanceof T.InstancedMesh || part.material.transparent)
+      if (
+        !(part instanceof T.Mesh) ||
+        part instanceof T.InstancedMesh ||
+        part.userData.decorative ||
+        part.material.transparent
+      )
         return;
       const { min, max } = new T.Box3().setFromObject(part);
       const gap = min.y - level.position.y;

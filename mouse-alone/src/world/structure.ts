@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { Box } from './domus/floorplan-data.ts';
 import { rise, shaft } from '../config/game.ts';
+import { addTrim } from './trim.ts';
 import { entranceLanding } from './domus/example-home/room-layout.ts';
 import { finishBox, surfaceMaterial } from './domus/example-home/surface-materials.ts';
 
@@ -79,16 +80,15 @@ function cutFloor(level: T.Group, index: number) {
 }
 
 // Lintels close the space above doors and glazed openings without filling them.
-const infill: [Box, number][][] = [
+const infill: [Box, number, number?][][] = [
   [
     [[103, 19, 109, 113], 0],
     [[52, 171, 103, 178], 0],
   ],
   [
-    [[66, 81, 294, 87], 35.9],
-    [[81, 568, 129, 574], 36],
+    [[81, 568, 129, 574], 36, 13],
     [[146, 568, 189, 574], 36],
-    [[228, 568, 266, 574], 43],
+    [[228, 568, 266, 574], 43, 13],
     [[204, 342, 210, 406], 36],
     [[212, 316, 236, 322], 35],
     [[227, 457, 252, 462], 35],
@@ -104,7 +104,7 @@ const infill: [Box, number][][] = [
     [[199, 393, 205, 401], 0],
     [[158, 550, 163, 581], 0],
     [[196, 550, 201, 581], 0],
-    [[163, 576, 196, 581], 43],
+    [[163, 576, 196, 581], 43, 20],
   ],
 ];
 function enclose(level: T.Group, index: number) {
@@ -130,16 +130,13 @@ function enclose(level: T.Group, index: number) {
     const fireplaceWall = index === 1 && x === 67;
     finishBox(part, 'plaster', fireplaceWall ? 0xeee1cb : plaster);
   }
-  for (const [bounds, base] of infill[index]) {
+  for (const [bounds, base, sill] of infill[index]) {
     block(level, bounds, base, height, plaster);
+    if (sill) block(level, bounds, 0, sill, plaster);
   }
-  if (index === 1) {
-    block(level, [81, 568, 129, 574], 0, 13, plaster);
-    block(level, [228, 568, 266, 574], 0, 13, plaster);
-  }
+  if (index === 1) block(level, [66, 81, 294, 87], 35.9, height, plaster);
   if (index === 2) {
     block(level, [86, 29, 159, 35], 0, 7, plaster);
-    block(level, [163, 576, 196, 581], 0, 20, plaster);
     // Pitched wall returns on either side of the window recess.
     const pitch = new T.Shape();
     pitch.moveTo(0, 12);
@@ -222,5 +219,6 @@ export function connect(levels: T.Group[]) {
       enclose(level, i);
       flight(level, i > 0);
     }
+    addTrim(level, i, infill[i] ?? [], opening(level));
   });
 }

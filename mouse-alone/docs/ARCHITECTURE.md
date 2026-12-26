@@ -18,6 +18,8 @@ Floors 3 and 4 have waist-high white railings on the hall side of the stairs and
 
 The framed prints and kitchen backsplash use WebP textures in `public/assets/`. To regenerate them, place the original `1.JPG`–`5.JPG`, `8.JPG`, `9.JPG` and `kitchen.png` in `reviews/refs/` and run `nix develop --command bash tools/paintings.sh`.
 
+`trim.ts` fits casings and thresholds to the structural openings and uses floor-local wall runs for skirting. It batches finished boards by material per level. Meshes marked `userData.decorative` are excluded from Rapier, camera clearance and the floor-contact bake because their combined bounds can span multiple rooms.
+
 ## Lighting
 
 `src/world/lighting.ts` uses the assembled house's world transforms. Named lamp fixtures aim warm beams along their local down axis, with short-range spill for shaded lamps. Cool sky lights sit outside the casements and glazed doors. Keep the fixture and opening names in sync with Domus when refreshing the model. The motion sensor remains controlled by `house.ts`.
