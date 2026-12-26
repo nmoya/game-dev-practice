@@ -11,6 +11,7 @@ import { createMouse } from './player/mouse.ts';
 import { cheese, cheesePickup } from './world/cheese.ts';
 import { createClues, nearbyClue } from './world/clues.ts';
 import { FollowCamera } from './camera/follow.ts';
+import { sound } from './audio/sound.ts';
 
 const play = document.querySelector<HTMLButtonElement>('#play')!;
 const map = document.querySelector<HTMLButtonElement>('#map')!;
@@ -45,6 +46,7 @@ async function boot() {
   const renderHouse = houseRenderer(renderer, scene, levels);
   const lighting = createLighting(root, lamps);
   const openings = outlets(levels);
+  const audio = sound(root);
   const clues = createClues(openings);
   let clueTime = 0;
   let nearby: ReturnType<typeof nearbyClue>;
@@ -69,6 +71,8 @@ async function boot() {
     previous: State = 'intro';
   let jump = false;
   function show(next: State) {
+    if (next === 'playing') audio.resume();
+    else if (next !== 'won') audio.pause();
     state = next;
     canvas.style.opacity = String(next === 'playing' || next === 'paused' ? passage.opacity : 1);
     overviewRendered = false;
@@ -99,6 +103,7 @@ async function boot() {
   map.hidden = false;
   play.onclick = () => {
     if (state === 'won') {
+      audio.dispose();
       location.reload();
       return;
     }
@@ -131,6 +136,9 @@ async function boot() {
       return;
     }
     if (state !== 'playing') return;
+    if (e.code === 'KeyM' && !e.repeat) audio.setMuted(!audio.muted);
+    if (e.code === 'BracketLeft') audio.setVolume(audio.volume - 0.1);
+    if (e.code === 'BracketRight') audio.setVolume(audio.volume + 0.1);
     keys.add(e.code);
     if (!passage.active && e.code === 'Space' && !e.repeat) jump = true;
   });
@@ -154,6 +162,13 @@ async function boot() {
       }
       canvas.style.opacity = String(passage.opacity);
       mouse.animate(game.step, passage.body.motion, 0, false);
+      audio.tick(
+        mouse.root.position,
+        follow.yaw,
+        passage.body === pipes.body,
+        { ...passage.body.motion, speed: 0 },
+        false,
+      );
       return;
     }
     const facing = mouse.root.rotation.y;
@@ -177,12 +192,16 @@ async function boot() {
     nearby = body === home ? nearbyClue(pos, openings) : undefined;
     const sniff = nearby !== undefined && nearby !== 'cold';
     mouse.animate(game.step, body.motion, mouse.root.rotation.y - facing, sniff);
+    audio.tick(pos, follow.yaw, body === pipes.body, body.motion, sniff);
     if (body === pipes.body) return;
     clueTime += game.step;
     updateFixtures(pos);
     const pickup = cheesePickup(passage.reachedBedroom, distance, keys.has('KeyE'));
     canTakeCheese = pickup === 'ready';
-    if (pickup === 'won') show('won');
+    if (pickup === 'won') {
+      audio.munch();
+      show('won');
+    }
   }
   let last = performance.now(),
     accumulator = 0;

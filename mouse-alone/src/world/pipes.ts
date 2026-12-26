@@ -4,7 +4,7 @@ import { game } from '../config/game.ts';
 import { physics } from './physics.ts';
 
 const amber = 0xffb33e;
-const exits = [
+export const exits = [
   { id: 'water', x: -30, z: -30, color: 0x43dfef },
   { id: 'vent', x: 30, z: -60, color: 0x9cc7ff },
   { id: 'bedroom', x: -30, z: -60, color: amber },

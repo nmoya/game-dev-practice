@@ -3,6 +3,7 @@ export const shaft = [256, 362, 288, 436] as const;
 // Domus floor 3 plan coordinates. One unit represents approximately 5 cm.
 export const game = {
   step: 1 / 60,
+  audio: { volume: 0.65, stride: 3.8, sniffInterval: 3, squeakInterval: 17, outletRange: 24 },
   floor: 1,
   spawn: [272, -rise + 0.65, 473] as const,
   goal: [125, rise + 14.54, 479.5 + 52] as const,

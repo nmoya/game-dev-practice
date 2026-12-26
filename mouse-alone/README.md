@@ -15,6 +15,8 @@ Open the URL Vite prints in a WebGL 2 browser. The green `[mouse-alone]` prompt 
 
 Choose **Start game**. Move with WASD, hold Shift to sprint, jump with Space. Move the mouse to look around (drag if pointer lock is unavailable), scroll to zoom, and press Esc to pause. **View house** shows all four levels; the stairs connect the entrance, living floor, bedroom floor and roof. Walk straight onto a flight to climb automatically.
 
+During play press **M** to mute or unmute, **[** to lower the volume and **]** to raise it. Sound starts with the game and pauses with it. Listen for drips, rushing air or a low AC hum near the duct exits. The game also works without audio.
+
 Explore the house to find a way onto the bed. The top-left objective stays visible while you play. Watch for drifting specks, drafts and warm light, and notice when the mouse sniffs. Crumbs are clues, not pickups. Press E when the **Take cheese** prompt appears.
 
 Taking the cheese opens the **Victory!** screen. Choose **Play again** to return to the start screen, or **View house** to explore the overview before replaying.

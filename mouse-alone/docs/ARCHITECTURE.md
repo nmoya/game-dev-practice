@@ -51,6 +51,12 @@ Mouse positions (X,Y,Z): `(272,-49.35,473)`, `(144,0.65,397)`, `(183,50.65,490)`
 
 The largest savings came from removing distant furniture submissions. Instancing the oak edge strips also replaces 32 draws per flight with one. Lower environment intensity restores contrast around the warm fixtures. The upgraded surfaces, reflections and multisampled half-float contact pass still cost more overhead than the original direct render. The busy living-room view and transitions with two furnished floors remain expensive, and cold shadow-map generation is outside these steady-state samples.
 
+## Sound
+
+`src/audio/sound.ts` creates a single Web Audio graph on Start, suspends it for pause and inspection, and closes it before replay. `setVolume` (0–1) and `setMuted` control the master, including the victory `munch()` cue, which fades gameplay out. If Web Audio cannot start, the simulation continues silently.
+
+`src/audio/cues.ts` tracks grounded travel and fall speed on play ticks. Room and bed bounds come from the assembled house before overview. Spatial emitters use mouse position for distance and camera yaw for stereo balance. The pipe world uses its own exit coordinates, airflow and metallic steps; a low-pass filter muffles the house. Noise buffers and oscillators are generated locally.
+
 ## Simulation
 
 `src/world/physics.ts` converts mesh bounds on all levels into static Rapier boxes, with a spherical character controller and explicit gravity. Thin decorations and instanced details are excluded. Boxes approximate curves and rotated furniture; add targeted proxies when designing tight routes.
