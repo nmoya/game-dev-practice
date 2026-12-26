@@ -36,7 +36,7 @@ test('only the oak cap covers the bookshelf back and sides', () => {
     const ray = new T.Raycaster(origin, new T.Vector3(0, -1, 0));
     const [cap, support] = ray.intersectObject(shelf);
     expect(cap.distance).toBeCloseTo(0.4);
-    expect((cap.object as T.Mesh).material.name).toBe('wood:a87143');
+    expect(cap.object).toHaveProperty('material.name', 'wood:a87143');
     expect(support.distance).toBeCloseTo(1.4);
   }
   for (const x of [-4.9, 4.9]) {
