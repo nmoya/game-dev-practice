@@ -9,6 +9,11 @@ export function physics(root: T.Group, spawn = new T.Vector3(...game.spawn)) {
     center = new T.Vector3();
   root.traverse((part) => {
     if (!(part instanceof T.Mesh) || part instanceof T.InstancedMesh || part.userData.decorative) return;
+    if (part.userData.winder) {
+      const vertices = part.geometry.attributes.position.clone().applyMatrix4(part.matrixWorld);
+      world.createCollider(R.ColliderDesc.convexHull(vertices.array)!);
+      return;
+    }
     const bounds = new T.Box3().setFromObject(part);
     // The oak finish sits slightly above the structural slab.
     if (

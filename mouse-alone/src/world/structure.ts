@@ -171,34 +171,65 @@ function enclose(level: T.Group, index: number) {
   if (index === 0) block(lid, [49, 171, 103, 318], height, (rise - 1) / level.scale.y, 0xfff3de);
 }
 
-function flight(level: T.Group, fenced: boolean) {
+function flight(level: T.Group, destination: T.Group, incomingPivot?: number) {
   const [x, z, r, back] = opening(level);
-  const b = fenced ? back : entranceLanding;
+  const b = incomingPivot === undefined ? entranceLanding : back;
   const count = 32,
+    winders = 7,
+    straight = count - winders,
     run = (b - z) / count,
     step = rise / count / level.scale.y;
+  const pivot = b - run * straight;
+  const bend = x + (r - x) * 0.4;
   const stairs = new T.Group();
   stairs.name = 'Oak staircase';
   level.add(stairs);
   const edge = new T.InstancedMesh(
     new T.BoxGeometry(r - x, 0.1, 0.18),
     surfaceMaterial('wood', 0xe3b678),
-    count,
+    count + winders,
   );
   finishBox(edge, 'wood', 0xe3b678);
   edge.name = 'Oak tread edges';
   edge.userData.decorative = true;
   edge.receiveShadow = true;
   stairs.add(edge);
+  function nosing(index: number, left: number, start: number, right: number, end: number, top: number) {
+    const transform = new T.Matrix4().makeRotationY(Math.atan2(start - end, right - left));
+    transform.scale(new T.Vector3(Math.hypot(right - left, start - end) / (r - x), 1, 1));
+    transform.setPosition((left + right) / 2, top - 0.03, (start + end) / 2 - 0.07);
+    edge.setMatrixAt(index, transform);
+  }
+  const finishHeight = (0.15 * destination.scale.y) / level.scale.y;
   for (let i = 0; i < count; i++) {
     const end = b - i * run;
-    const top = (i + 1) * step;
-    block(stairs, [x, end - run, r, end], top - 2 * step, top, i % 2 ? 0xa56539 : 0xb67746, 'wood');
-    edge.setMatrixAt(i, new T.Matrix4().makeTranslation((x + r) / 2, top - 0.03, end - 0.07));
+    const top = (i + 1) * step + (i === count - 1 ? finishHeight : 0);
+    const color = i % 2 ? 0xa56539 : 0xb67746;
+    const left = i < straight ? x : bend;
+    block(stairs, [left, end - run, r, end], top - 2 * step, top, color, 'wood');
+    nosing(i, left, end, r, end, top);
+    if (i < straight) continue;
+    const outline = [
+      new T.Vector2(x, -pivot),
+      new T.Vector2(bend, -end),
+      new T.Vector2(bend, run - end),
+    ];
+    if (i === count - 1) outline.push(new T.Vector2(x, -z));
+    const geometry = new T.ExtrudeGeometry(new T.Shape(outline), {
+      depth: 2 * step,
+      bevelEnabled: false,
+    }).rotateX(-Math.PI / 2);
+    const tread = new T.Mesh(geometry);
+    tread.position.y = top - 2 * step;
+    finishBox(tread, 'wood', color);
+    tread.castShadow = tread.receiveShadow = true;
+    tread.userData.winder = true;
+    stairs.add(tread);
+    nosing(count + i - straight, x, pivot, bend, end, top);
   }
   // Guard the long edges while leaving both landings open.
   for (const side of [x, r]) {
-    if (!fenced || side === r) {
+    if (incomingPivot === undefined || side === r) {
       block(level, [side - 0.35, z, side + 0.35, b], 0, ceiling / level.scale.y, plaster);
       continue;
     }
@@ -206,14 +237,16 @@ function flight(level: T.Group, fenced: boolean) {
     fence.name = 'White wooden stair fence';
     level.add(fence);
     const white = 0xfffaf0;
-    const spacing = (b - z) / 16;
-    for (let i = 0; i <= 16; i++) {
-      const center = z + spacing * i;
-      const half = i % 8 === 0 ? 0.9 : 0.55;
+    const start = (incomingPivot - level.position.z) / level.scale.z;
+    const spacing = (b - start) / 12;
+    for (let i = 0; i <= 12; i++) {
+      const center = start + spacing * i;
+      const half = i % 6 === 0 ? 0.9 : 0.55;
       block(fence, [side - half, center - half, side + half, center + half], 0, 18, white, 'wood');
     }
-    for (const y of [0, 17]) block(fence, [side - 1, z, side + 1, b], y, y + 2, white, 'wood');
+    for (const y of [0, 17]) block(fence, [side - 1, start, side + 1, b], y, y + 2, white, 'wood');
   }
+  return level.position.z + pivot * level.scale.z;
 }
 
 export function connect(levels: T.Group[]) {
@@ -223,11 +256,12 @@ export function connect(levels: T.Group[]) {
   // Slide the glazed doors apart so the hall is accessible from the lounge.
   const doors = living.getObjectByName('White glazed double doors to staircase')!;
   for (const leaf of doors.children) if (leaf.name === 'Glazed door leaf') leaf.position.x *= 2;
+  let incomingPivot: number | undefined;
   levels.forEach((level, i) => {
     if (i > 0) cutFloor(level, i);
     if (i < 3) {
       enclose(level, i);
-      flight(level, i > 0);
+      incomingPivot = flight(level, levels[i + 1], incomingPivot);
     }
     addTrim(level, i, infill[i] ?? [], opening(level));
   });

@@ -8,7 +8,7 @@
 
 `src/world/domus/` is a local copy of Domus's `src/example-home/`, `plan-geometry.ts`, `three-floor-model.ts` and model-only types from `floorplan-data.ts`. The generator builds meshes and textures in memory. `src/world/house.ts` rebases floor 3 to the origin and uses Domus's 245-unit exploded spacing for the overview only. `src/world/structure.ts` adapts each local drawing scale and offset to a shared world-space stairwell. It replaces the decorative stairs, splits structural slabs and ceilings around the opening, and cuts the same opening in the floor finishes. During play each flight rises 50 units in 32 steps; the entrance is at Y = −50, bedroom at 50 and roof at 100. Overview hides ceilings and spreads levels apart while physics stays paused.
 
-The entrance flight extends beyond the shared ceiling opening to meet the tile border at local Z = 235 (world Z = 463.85). The other two flights stay within the shaft.
+The entrance flight extends beyond the shared ceiling opening to meet the tile border at local Z = 235 (world Z = 463.85). The other two flights stay within the shaft. The last seven treads fan left toward the hall or terrace. Their inner wedges use convex Rapier colliders, while their outer portions keep a straight walking line. The final tread meets the destination finish height, and each hall railing starts at the incoming flight’s pivot.
 
 On floor 4, a full-height plaster wall separates Marilia's office (Right office in Domus) from the boiler room. Both rooms face the landing.
 

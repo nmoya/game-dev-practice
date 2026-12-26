@@ -9,6 +9,16 @@ export function roofWaypoint(pos: Vector3, roof: Group) {
   const { x, y, z } = pos;
   const guide = (name: string, x: number, z: number) => ({ name, point: new Vector3(x, y, z) });
   if (inStairs(pos)) {
+    const radius = (shaft[2] - shaft[0]) / 2;
+    const turn = 385;
+    if (z < turn) {
+      const angle = Math.atan2(turn - z, x - shaft[0]) + 0.3;
+      return guide(
+        'Climb the stairs',
+        shaft[0] + radius * Math.cos(angle),
+        turn - radius * Math.sin(angle),
+      );
+    }
     return guide('Climb the stairs', 272, 355);
   }
   if (y > rise * 1.7) {
@@ -33,7 +43,7 @@ export function roofWaypoint(pos: Vector3, roof: Group) {
   }
   if (y < -rise / 2) return guide('Up to floor 3', 272, 432);
   if (y < rise / 2) {
-    if (x > 254 && z < 362) return guide('Hallway', 232, 350);
+    if (x > 248 && z < 385) return guide('Hallway', 232, 370);
     if (x < 212) return guide('Hallway', 216, 374);
     if (x < 255 && z < 439) return guide('Stair landing', 243, 443);
     if (x < 266) return guide('Stairs', 272, 443);

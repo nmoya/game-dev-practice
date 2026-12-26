@@ -1,6 +1,6 @@
 import { test, expect, beforeAll } from 'vitest';
 import R from '@dimforge/rapier3d-compat';
-import { Vector3 } from 'three';
+import { Raycaster, Vector3 } from 'three';
 import { house } from '../src/world/house.ts';
 import { physics } from '../src/world/physics.ts';
 import { outlets, pipeExit, pipeMaze } from '../src/world/pipes.ts';
@@ -66,6 +66,46 @@ test('the mouse starts grounded on the entrance tiles and can walk straight up t
   expect(p.distanceTo(new Vector3(272, 0.65, 355))).toBeLessThan(1);
   world.free();
 });
+
+test('the inner treads rise toward the hall and meet each floor finish flush', () => {
+  const { levels } = house();
+  for (const [index, name] of ['Hallway', 'Landing', 'Roof stairs'].entries()) {
+    const stairs = levels[index].getObjectByName('Oak staircase')!;
+    const floor = levels[index + 1].getObjectByName(name)!;
+    const ray = new Raycaster(new Vector3(256.5, index * rise + 2, 370), new Vector3(0, -1, 0));
+    const exit = ray.intersectObject(stairs)[0].point.y;
+    ray.ray.origin.x = 255.5;
+    expect(exit).toBeCloseTo(ray.intersectObject(floor)[0].point.y, 4);
+    ray.ray.origin.x = 267;
+    expect(ray.intersectObject(stairs)[0].point.y).toBeLessThan(exit - 1);
+  }
+});
+
+test.each([false, true])(
+  'the stair guide curves left onto all three floors without jumping (sprint=%s)',
+  (sprint) => {
+    const { root, levels } = house();
+    const { move, world } = physics(root);
+    let p = new Vector3(...game.spawn);
+    try {
+      for (const height of [0, rise, 2 * rise]) {
+        let turnedWhileClimbing = false;
+        for (let i = 0; i < 1000; i++) {
+          p = move(waypoint(p, levels[3], false).point.sub(p).normalize(), sprint, false);
+          if (p.z < 380 && p.x < 269 && p.y < height) turnedWhileClimbing = true;
+          if (p.x < 255 && p.z < 380 && p.y > height) break;
+        }
+        expect(turnedWhileClimbing, p.toArray().join(',')).toBe(true);
+        expect(p.x).toBeLessThan(255);
+        expect(p.z).toBeGreaterThan(362);
+        expect(p.z).toBeLessThan(380);
+        expect(p.y).toBeCloseTo(height + 0.65, 1);
+      }
+    } finally {
+      world.free();
+    }
+  },
+);
 
 test('a jump rises above three plan units and lands back on the parquet', () => {
   const { move, world } = physics(house().root, livingRoom());
