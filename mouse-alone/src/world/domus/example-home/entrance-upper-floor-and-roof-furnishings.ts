@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { addIndoorAc } from "./indoor-ac.ts";
 import { noseButton, printSurface, tiledPanel, wicker } from "./interior-finishes.ts";
-import { finishBox } from "./surface-materials.ts";
+import { finishBox, surfaceMaterial } from "./surface-materials.ts";
+import { accent } from "./accents.ts";
 import { detail, furniture } from "./furniture.ts";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { ModelTools } from "../three-floor-model.ts";
@@ -73,10 +74,11 @@ function details({ mesh, box, cylinder }: ModelTools) {
     const outline = roundedRect(new THREE.Shape(), w, d, radius);
     outline.holes.push(roundedRect(new THREE.Path(), w - 2 * rim, d - 2 * rim, Math.max(radius - rim, 0.5)));
     const shell = mesh(parent, new THREE.ExtrudeGeometry(outline, { depth: h, bevelEnabled: false, curveSegments: 6 }), porcelain);
+    shell.material = surfaceMaterial("ceramic", porcelain);
     shell.rotation.x = -Math.PI / 2;
     shell.position.set(x, y, z);
     block(parent, [x, y + 0.4, z], [w - rim, 0.8, d - rim], "#dedbd4", 0.3);
-    cylinder(parent, x - w / 4, z, 0.85, 0.2, chrome, y + 0.8);
+    cylinder(parent, x - w / 4, z, 0.85, 0.2, chrome, y + 0.8).material = surfaceMaterial("metal", chrome);
   }
 
   return { block, oval, tileGrout, floorAccent, basin };
@@ -85,10 +87,21 @@ function details({ mesh, box, cylinder }: ModelTools) {
 export function addEntranceFurnishings(parent: THREE.Group, tools: ModelTools) {
   const { block, oval } = details(tools);
   const entrance = group(parent, "Entrance furnishings", [0, 0, 0]);
+  const welt = new RoundedBoxGeometry(5.1, 0.24, 12.1, 2, 0.12);
+  const lace = new THREE.TorusGeometry(1, 0.1, 5, 16, Math.PI);
   function shoe(x: number, z: number, color: string, boot = false) {
     const item = group(entrance, boot ? "Leather boot" : "Shoe", [x, 0.2, z]);
     block(item, [0, 0.6, 0], [5, 1.2, 12], "#35271f", 0.55);
-    oval(item, [0, 2, -1], [2.5, 1.8, 5.2], color);
+    accent(item, welt, surfaceMaterial("wood", "#ba8256"), [0, 1.12, 0]);
+    const upper = oval(item, [0, 2, -1], [2.5, 1.8, 5.2], color);
+    if (!boot) {
+      upper.material = surfaceMaterial("fabric", color);
+      for (const z of [-2.4, -1.4, -0.4]) {
+        const arc = accent(item, lace, surfaceMaterial("fabric", "#f0d9b8"), [0, 2, z]);
+        const radius = Math.sqrt(1 - ((z + 1) / 5.2) ** 2);
+        arc.scale.set(2.5 * radius, 1.8 * radius, 1);
+      }
+    }
     const height = boot ? 10 : 2.3;
     tools.cylinder(item, 0, 3, 2.6, height, color, 1, 2.35);
     tools.cylinder(item, 0, 3, 2.15, 0.15, "#281d18", height + 1);
@@ -280,9 +293,20 @@ export function addUpperFloorFurnishings(parent: THREE.Group, tools: ModelTools)
   const curtain = group(shower, "Shower curtain across tray", [showerX, 0, showerStart + showerDepth]);
   curtain.rotation.y = Math.PI / 2;
   block(curtain, [0, 38, 0], [0.8, 0.8, showerWidth], chrome, 0.36).name = "Shower curtain rod";
-  for (let i = 0; i < 10; i++) {
-    block(curtain, [i % 2 * 0.55, 20.4, -21.2 + i * 1.45], [1, 34.5, 1.65], i % 2 ? "#c8b7a0" : "#e1d1b8", 0.42);
+  const panel = new THREE.PlaneGeometry(15, 34, 64, 12);
+  const { position, uv } = panel.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const u = uv.getX(i), fall = 1 - uv.getY(i);
+    const wave = Math.sin(u * Math.PI * 8);
+    position.setXYZ(i, wave * (0.65 + fall * 0.52), 37.2 - fall * (34 + wave * 0.22), -21.6 + u * (14 + fall * 1.5));
+    uv.setXY(i, u * 2, fall * 4);
   }
+  panel.computeVertexNormals();
+  const linen = surfaceMaterial("fabric", "#dfcdb2").clone();
+  linen.side = THREE.DoubleSide;
+  accent(curtain, panel, linen, [0, 0, 0]).name = "Gathered linen";
+  const ring = new THREE.TorusGeometry(0.82, 0.13, 6, 16);
+  for (let i = 0; i <= 8; i++) accent(curtain, ring, surfaceMaterial("metal", chrome), [0, 37.9, -21.6 + i * 1.75]);
 
   // The cutaway looks over the left wall at the rear; the loading door faces into the bathroom.
   const washer = group(bathroom, "Front-loading washing machine", [82, 0.15, 377.95]);
@@ -315,8 +339,9 @@ export function addUpperFloorFurnishings(parent: THREE.Group, tools: ModelTools)
     block(basket, [0, 9.4, 0], [8.6, 0.85, 13.3], "#bd976b", 0.36);
     block(basket, [0, 10, 0], [0.8, 0.5, 3], walnut, 0.22);
   }
-  floorAccent(block(bathroom, [154, 0.36, 342], [51, 0.39, 19], "#e7ded0", 0.17));
-  floorAccent(block(bathroom, [116, 0.36, 335], [18, 0.39, 18], "#e7ded0", 0.17));
+  for (const [x, z, w, d] of [[154, 342, 51, 19], [116, 335, 18, 18]]) {
+    floorAccent(finishBox(block(bathroom, [x, 0.36, z], [w, 0.39, d], "#e7ded0", 0.17), "fabric", "#e7ded0"));
+  }
 
   // 3 · This is the enclosed boiler room, not the stair run immediately below it.
   const storage = group(parent, "Storage room fittings", [0, 0, 0]);

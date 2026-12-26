@@ -2,6 +2,7 @@ import * as T from "three";
 import type { ModelTools } from "../three-floor-model.ts";
 import { finishBox, surfaceMaterial } from "./surface-materials.ts";
 import { detail, furniture } from "./furniture.ts";
+import { accent, radiatorColumns, radiatorTrim } from "./accents.ts";
 
 type Point = [number, number, number];
 export type Tools = Pick<ModelTools, "mesh" | "cylinder" | "lamp"> & {
@@ -11,6 +12,30 @@ export type Tools = Pick<ModelTools, "mesh" | "cylinder" | "lamp"> & {
 const brass = "#bd9152";
 const charcoal = "#292724";
 const ivory = "#fff6e3";
+
+function readingBreak(table: T.Group, top: number) {
+  const book = new T.Group();
+  book.name = "Linen notebook";
+  book.position.set(-2.8, top, 0.7);
+  book.rotation.y = -0.18;
+  table.add(book);
+  const cover = new T.BoxGeometry(6.4, 0.14, 9);
+  const linen = surfaceMaterial("fabric", "#aa533b");
+  for (const y of [0.07, 1.07]) accent(book, cover, linen, [0, y, 0]);
+  accent(book, new T.BoxGeometry(6, 0.86, 8.6), surfaceMaterial("plaster", "#ead8b2"), [0, 0.57, 0]);
+  accent(book, new T.BoxGeometry(0.25, 0.88, 9), linen, [-3.1, 0.57, 0]);
+  accent(book, new T.BoxGeometry(0.37, 0.05, 9), surfaceMaterial("fabric", "#e7b778"), [2.2, 1.165, 0]);
+
+  const mug = new T.Group();
+  mug.name = "Sage coffee mug";
+  mug.position.set(3.2, top, -2);
+  table.add(mug);
+  const glaze = surfaceMaterial("ceramic", "#548477");
+  const profile = [[0, 0], [1.25, 0], [1.55, 0.35], [1.75, 3], [1.66, 3.1], [1.53, 3], [1.5, 2.5]];
+  accent(mug, new T.LatheGeometry(profile.map(([r,y]) => new T.Vector2(r,y)), 32), glaze, [0, 0, 0]);
+  accent(mug, new T.TorusGeometry(0.88, 0.22, 8, 24, Math.PI), glaze, [1.61, 1.6, 0]).rotation.z = -Math.PI / 2;
+  accent(mug, new T.CircleGeometry(1.53, 32), surfaceMaterial("ceramic", "#48261b"), [0, 2.65, 0]).rotation.x = -Math.PI / 2;
+}
 
 export function addMixer(base: T.Group, { block, cylinder, mesh }: Omit<Tools, "group" | "lamp">) {
   const mint = "#a3d8ac";
@@ -109,8 +134,9 @@ export function addLivingDetails(parent: T.Group, tools: Tools, glass: T.Materia
   storagePane.raycast = () => {};
   casement.add(storagePane);
   const heater = group(parent, "White storage radiator", [247, 0, 565.5]);
+  radiatorTrim(heater, [16.2, 10.5, 0]);
   for (const y of [2.5, 10.5]) block(heater, [0, y, 0], [32, 1.4, 2], ivory, 0.5);
-  for (let i = -8; i <= 8; i++) block(heater, [i * 1.9, 6.5, 0], [1.5, 10, 3.2], "#fffefa", 0.55);
+  radiatorColumns(heater, 8, 1.9, 6.5, [1.5, 10, 3.2]);
   for (const x of [-14, 14]) cylinder(heater, x, 0, 0.42, 2.5, ivory);
 
   const drapes = group(parent, "Sheer linen curtains", [137, 0, 564]);
@@ -134,13 +160,19 @@ export function addLivingDetails(parent: T.Group, tools: Tools, glass: T.Materia
 
   const table = group(parent, "Square oak side table", [172, 0.15, 424.5]);
   const { leg } = furniture(mesh);
-  finishBox(block(table, [0, 11.925, 0], [15.2, 1.25, 15.2], "#b47d4d", 0.5), "wood", "#b47d4d");
+  const top = finishBox(block(table, [0, 11.925, 0], [15.2, 1.25, 15.2], "#b47d4d", 0.5), "wood", "#b47d4d");
+  top.name = "Oak tabletop";
+  readingBreak(table, top.position.y + top.geometry.boundingBox!.max.y);
   detail(block(table, [0, 10.96, 0], [13.2, 0.68, 13.2], charcoal, 0.22), "wood", "#633d29");
   for (const x of [-6, 6]) for (const z of [-6, 6])
     leg(table, [x, 5.65, z], [1.55, 11.3, 1.55], "#795037");
   const rug = group(parent, "White bound wool rug", [128, 0.15, 471]);
-  block(rug, [0, 0.17, 0], [54, 0.34, 86], "#e7dfd1", 0.17);
+  finishBox(block(rug, [0, 0.17, 0], [54, 0.34, 86], "#e7dfd1", 0.17), "fabric", "#bd9976");
   finishBox(block(rug, [0, 0.37, 0], [52.5, 0.1, 84.5], "#fffefa", 0.05), "fabric", "#fffefa");
+  for (const [z, width, tint] of [[40, 1.25, "#899781"], [38.5, 0.45, "#ba7152"]] as const) {
+    const band = new T.BoxGeometry(52, 0.04, width);
+    for (const side of [-1, 1]) accent(rug, band, surfaceMaterial("fabric", tint), [0, 0.43, side * z]);
+  }
   const breast = group(parent, "Plaster chimney breast", [70, 0, 477]);
   finishBox(block(breast, [3.7, 24, 0], [7.4, 48, 66], "#decdb7"), "plaster", "#decdb7");
   block(breast, [4, 1.3, 0], [8, 2.6, 67], ivory);
@@ -173,6 +205,7 @@ export function addLivingDetails(parent: T.Group, tools: Tools, glass: T.Materia
   thermostat.add(degree);
   const radiator = group(parent, "Black column radiator", [73, 0, 107.5]);
   for (const y of [4, 16]) block(radiator, [0, y, 0], [2.5, 1.6, 30], charcoal, 0.6);
-  for (let i = -7; i <= 7; i++) block(radiator, [0, 10, i * 2], [4, 15, 1.4], "#191a1c", 0.65);
+  radiatorColumns(radiator, 7, 2, 10, [4, 15, 1.4], charcoal);
+  radiatorTrim(radiator, [2.25, 16, 14]);
   for (const z of [-13, 13]) cylinder(radiator, 0, z, 0.55, 3, charcoal);
 }

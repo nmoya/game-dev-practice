@@ -42,6 +42,7 @@ export function addStudioFurniture(parent: THREE.Group, tools: ModelTools) {
   const runner = mesh(rug, new THREE.CylinderGeometry(1, 1, 0.42, 80), "#a58b64");
   runner.position.y = 0.21;
   runner.scale.set(33, 1, 69.5);
+  finishBox(runner, "fabric", "#a58b64");
   const threads: number[] = [];
   for (let z = -68; z <= 68; z += 1.35) {
     const x = 32.8 * Math.sqrt(1 - (z / 69) ** 2);

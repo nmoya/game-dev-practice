@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { planter } from "./accents.ts";
 import { floors as demoFloors } from "./room-layout.ts";
 import { layers as demoLayers, officeFurnitureProxies, studioWindowProxy, thirdFloorProxies } from "./building-volumes.ts";
 import { addOfficeFurniture } from "./left-office-furnishings.ts";
@@ -33,10 +34,7 @@ export function createDemoModel() {
 function decorate(index: number, level: THREE.Group, fixtures: THREE.Group, tools: ModelTools) {
   const { mesh, box, cylinder, lamp } = tools;
   function plant(group: THREE.Group, x: number, z: number, size = 1) {
-    cylinder(group, x, z, 8 * size, 10 * size, "#ad674e", 0, 6 * size);
-    const canopy = mesh(group, new THREE.IcosahedronGeometry(10 * size, 1), "#71865d");
-    canopy.scale.y = 1.15;
-    canopy.position.set(x, 15 * size, z);
+    planter(group, [x, 0.15, z], size);
   }
 
   const furnishings = new THREE.Group();

@@ -3,7 +3,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { addCurledCat } from "./sleeping-cat-model.ts";
 import { addIndoorAc } from "./indoor-ac.ts";
 import { printSurface, trainMatrix } from "./interior-finishes.ts";
-import { finishBox } from "./surface-materials.ts";
+import { finishBox, surfaceMaterial } from "./surface-materials.ts";
+import { accent, planter, radiatorColumns, radiatorTrim } from "./accents.ts";
 import { furniture } from "./furniture.ts";
 
 type MeshFactory = (group: THREE.Group, geometry: THREE.BufferGeometry, color: string) => THREE.Mesh;
@@ -53,35 +54,25 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
     return result;
   }
 
-  function plant(parent: THREE.Group, position: Point, scale = 1) {
-    const pot = group(parent, "Potted plant", position);
-    pot.scale.setScalar(scale);
-    cylinder(pot, [0, 2.4, 0], 4.5, 4.8, "#a26340", 3.2);
-    cylinder(pot, [0, 4.6, 0], 4.7, 0.7, "#b47d54");
-    cylinder(pot, [0, 5, 0], 3.9, 0.25, "#493825");
-    const greens = ["#889345", "#667a31", "#a9a947", "#52723e"];
-    for (let i = 0; i < 13; i++) {
-      const angle = i * 2.4;
-      const stem = group(pot, "", [0, 6 + (i % 3) * 1.5, 0], angle);
-      ellipsoid(stem, [0, 2, 4], [1.35, 0.4, 4.6], greens[i % greens.length]).rotation.x = -0.4;
-      ellipsoid(stem, [0, 2.65, 7], [0.85, 0.28, 2.8], greens[(i + 1) % greens.length]).rotation.x = 0.3;
-    }
-  }
-
   const curtains = group(office, "Open linen window curtains", [0, 0, 39.7]);
   const rod = cylinder(curtains, [122.8, 38.6, 0], 0.55, 85.6, darkWood);
   rod.rotation.z = Math.PI / 2;
   for (const x of [81.5, 164]) box(curtains, [x, 38.6, -1.8], [0.95, 1, 3.6], darkWood, 0.22);
+  const linen = surfaceMaterial("fabric", "#e1cbb0").clone();
+  linen.side = THREE.DoubleSide;
+  const ringGeometry = new THREE.TorusGeometry(0.7, 0.13, 6, 12);
   for (const [center, side] of [[89.1, -1], [156.7, 1]]) {
     const across = 32;
     const down = 14;
     const positions: number[] = [];
+    const uv: number[] = [];
     const indices: number[] = [];
     for (let row = 0; row <= down; row++) {
       const fall = row / down;
       const width = 12.1 + 4.6 * fall ** 1.6;
       for (let col = 0; col <= across; col++) {
         const u = col / across;
+        uv.push(u * 2, fall * 4.5);
         const phase = 2 * Math.PI * (u * 3.25 + 0.12 * fall + 0.1 * Math.sin(u * Math.PI));
         const fold = Math.sin(phase);
         positions.push(
@@ -98,14 +89,14 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
     }
     const fabric = new THREE.BufferGeometry();
     fabric.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    fabric.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     fabric.setIndex(indices);
     fabric.computeVertexNormals();
     const panel = part(curtains, fabric, "#e1cbb0", [0, 0, 0]);
     panel.name = "Pleated linen curtain panel";
-    panel.material = (panel.material as THREE.Material).clone();
-    panel.material.side = THREE.DoubleSide;
+    panel.material = linen;
     for (const x of [-5.4, -2.7, 0, 2.7, 5.4]) {
-      const ring = part(curtains, new THREE.TorusGeometry(0.7, 0.13, 6, 12), "#786653", [center + x, 38.18, 0]);
+      const ring = accent(curtains, ringGeometry, surfaceMaterial("metal", "#786653"), [center + x, 38.18, 0]);
       ring.rotation.y = Math.PI / 2;
     }
   }
@@ -137,7 +128,7 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
     box(sideboard, [9.4, 12.5, z], [0.8, 17.7, 15.6], walnut, 0.18);
     box(sideboard, [9.9, 19.5, z - 5.2], [0.5, 1, 2.4], darkWood);
   }
-  plant(sideboard, [0, 23.6, 17]);
+  planter(sideboard, [0, 23.6, 17], 0.55);
   const frame = group(sideboard, "Framed landscape", [1.5, 23.7, -16]);
   frame.rotation.z = 0.2;
   box(frame, [0, 5.4, 0], [1.5, 11, 16], darkWood, 0.18);
@@ -247,9 +238,11 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
   cylinder(floorLamp, [0, 22.55, 0], 6, 0.25, "#cfaa65");
   cylinder(floorLamp, [0, 30.25, 0], 3.3, 0.25, "#f3e3b2");
   const radiator = group(office, "White window radiator", [123, 0, 42]);
+  radiatorTrim(radiator, [25.2, 9, 0]);
   for (const y of [2, 9]) box(radiator, [0, y, 0], [50, 1.4, 2], "#ece8df", 0.4);
-  for (let i = -12; i <= 12; i++)
-    box(radiator, [i * 2, 5.5, 0], [1.6, 9.8, 4], "#ffffff", 0.55);
+  radiatorColumns(radiator, 12, 2, 5.5, [1.6, 9.8, 4]);
+  const foot = new THREE.CylinderGeometry(0.5, 0.8, 1, 12);
+  for (const x of [-20, 20]) accent(radiator, foot, surfaceMaterial("metal", "#f7f2e9"), [x, 0.5, 0]);
 
   swivelBase(chair, 9.5, true);
   cushion(chair, [0, 8.6, 0], [16, 3.8, 15.2], "#474345", 1.7);
@@ -278,7 +271,7 @@ export function addOfficeFurniture(parent: THREE.Group, mesh: MeshFactory) {
     box(rack, [0, y, 0], [13, 0.6, 25], "#787f83", 0.18);
     box(rack, [6, y + 0.7, 0], [0.6, 1.2, 25], steel);
   }
-  plant(rack, [-1, 15.3, 3], 0.82);
+  planter(rack, [-1, 15.3, 3], 0.45);
 
   const pc = group(desk, "Desktop computer", [-7, 0, -42]);
   box(pc, [0, 6.6, 0], [14, 13.2, 7.2], "#222429", 0.45);
