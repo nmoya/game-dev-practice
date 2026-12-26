@@ -93,6 +93,7 @@ button:focus-visible {
   content: ' →';
   padding-left: 22px;
 }
+#restart,
 #map {
   background: none;
   color: inherit;
@@ -101,14 +102,14 @@ button:focus-visible {
   padding: 12px 4px;
   border-radius: 0;
 }
+#restart:hover,
 #map:hover {
   text-decoration: underline;
 }
 footer {
   display: flex;
   gap: 2vw;
-  position: absolute;
-  bottom: 5vh;
+  margin-top: 3vh;
   font-size: 14px;
   flex-wrap: wrap;
 }

@@ -40,9 +40,11 @@ export function physics(root: T.Group, spawn = new T.Vector3(...game.spawn)) {
   let grounded = false;
   let buffered = 0;
   let vertical = 0;
+  let fell = false;
   let motion = { speed: 0, vertical, grounded, placed: false };
   world.step();
   function move(direction: T.Vector3, fast: boolean, jump: boolean) {
+    fell = false;
     if (jump) buffered = game.jumpBuffer;
     if (grounded && buffered > 0) {
       vertical = game.jump;
@@ -76,6 +78,7 @@ export function physics(root: T.Group, spawn = new T.Vector3(...game.spawn)) {
     const position = new T.Vector3().copy(mouse.translation()).add(movement);
     if (position.y < -rise - 8) {
       place(spawn);
+      fell = true;
       return spawn.clone();
     }
     mouse.setTranslation(position);
@@ -108,6 +111,7 @@ export function physics(root: T.Group, spawn = new T.Vector3(...game.spawn)) {
     );
   }
   function place(position: T.Vector3, upwardSpeed = 0) {
+    fell = false;
     velocity.setScalar(0);
     grounded = false;
     buffered = 0;
@@ -122,6 +126,9 @@ export function physics(root: T.Group, spawn = new T.Vector3(...game.spawn)) {
     rayDistance,
     world,
     place,
+    get fell() {
+      return fell;
+    },
     get motion() {
       return motion;
     },

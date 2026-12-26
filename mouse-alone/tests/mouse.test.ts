@@ -7,6 +7,21 @@ import { physics } from '../src/world/physics.ts';
 
 const idle = { grounded: true, vertical: 0, speed: 0, placed: false };
 
+test('returning to play after a bite restores the muzzle and opens the eyes', () => {
+  const { root, animate } = createMouse();
+  const muzzle = root.getObjectByName('muzzle')!;
+  const head = root.getObjectByName('head')!;
+  const face = () => head.children.map((part) => [part.scale.y, part.position.y, part.visible]);
+  animate(game.step);
+  const awake = face();
+  const height = muzzle.position.y;
+  animate(game.step, idle, 0, false, { chewing: 1, settled: 1 });
+  expect(muzzle.position.y).toBeLessThan(height);
+  expect(face()).not.toEqual(awake);
+  animate(game.step, { ...idle, placed: true });
+  expect(face()).toEqual(awake);
+});
+
 test('the stride lengthens into a sprint and settles when a wall stops travel', async () => {
   await R.init();
   const floor = new Mesh(new BoxGeometry(10, 2, 200));

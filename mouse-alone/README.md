@@ -17,6 +17,8 @@ Press Enter on **Start game** or click it. The mouse turns toward the stairs and
 
 Move with WASD, hold Shift to sprint, jump with Space. Move the mouse to look around (drag if pointer lock is unavailable), scroll to zoom, and press Esc to pause. Walk straight onto a flight to climb automatically.
 
+Stuck in the house or ducts? Press **Esc**, then **Tab** from **Resume** and **Enter** on **Restart at entrance**. You can also click it. This starts the climb over immediately and keeps your mute and volume settings. Falling below the world returns you to the same entrance. A wrong duct exit leaves you in a bathroom; find your way back to the roof to try again.
+
 During play press **M** to mute or unmute, **[** to lower the volume and **]** to raise it. Sound starts with the game and pauses with it. Listen for drips, rushing air or a low AC hum near the duct exits. The game also works without audio.
 
 Explore the house to find a way onto the bed. Watch for drifting specks, drafts and warm light, and notice when the mouse sniffs. Crumbs are clues, not pickups.

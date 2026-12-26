@@ -1,7 +1,8 @@
 import * as T from 'three';
 import R from '@dimforge/rapier3d-compat';
 import { explorationHint } from './ui/hint.ts';
-import { outlets, pipePassage, pipeMaze } from './world/pipes.ts';
+import { outlets, pipeMaze } from './world/pipes.ts';
+import { startRun } from './world/run.ts';
 import { house } from './world/house.ts';
 import { houseMotion } from './world/house-motion.ts';
 import { houseRenderer, mouseShadow } from './world/house-renderer.ts';
@@ -11,11 +12,11 @@ import { game } from './config/game.ts';
 import { createMouse } from './player/mouse.ts';
 import { cheese, feast, mattressLanding } from './world/cheese.ts';
 import { createClues, nearbyClue } from './world/clues.ts';
-import { FollowCamera } from './camera/follow.ts';
 import { Entrance } from './camera/entrance.ts';
 import { sound } from './audio/sound.ts';
 
 const play = document.querySelector<HTMLButtonElement>('#play')!;
+const restart = document.querySelector<HTMLButtonElement>('#restart')!;
 const map = document.querySelector<HTMLButtonElement>('#map')!;
 const back = document.querySelector<HTMLButtonElement>('#back')!;
 const menu = document.querySelector('main')!;
@@ -30,7 +31,6 @@ async function boot() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   const camera = new T.PerspectiveCamera(58, 1, 0.04, 3000);
-  const follow = new FollowCamera();
   const entrance = new Entrance();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let overviewRendered = false;
@@ -61,10 +61,9 @@ async function boot() {
   let pipeTime = 0;
   let ending: ReturnType<typeof feast> | undefined;
   const mouse = createMouse();
-  const passage = pipePassage(home, pipes, openings, mouse.root, follow);
   const target = cheese();
+  let { follow, passage } = startRun(home, pipes, openings, mouse.root, target);
   scene.add(root, mouse.root, target, clues.root);
-  mouse.root.position.set(...game.spawn);
   const portrait = new T.PointLight(0xffddb4, 0, 8);
   portrait.position.copy(mouse.root.position).add(new T.Vector3(-1.5, 2.4, 2));
   scene.add(portrait);
@@ -103,6 +102,7 @@ async function boot() {
     jump = false;
     if (next !== 'playing') document.exitPointerLock?.();
     play.textContent = next === 'paused' ? 'Resume' : next === 'won' ? 'Play again' : 'Start game';
+    restart.hidden = next !== 'paused';
     menu.classList.toggle('won', next === 'won');
     if (next === 'house') back.focus();
     else if (!menu.hidden) play.focus();
@@ -110,18 +110,37 @@ async function boot() {
   play.disabled = false;
   map.hidden = false;
   show('intro');
-  play.onclick = async () => {
+  function recover() {
+    audio.dispose();
+    ending = undefined;
+    accumulator = houseTime = pipeTime = 0;
+    if (!entrance.settled) entrance.advance(game.introDuration);
+    ({ follow, passage } = startRun(home, pipes, openings, mouse.root, target));
+    scene.add(mouse.root, shadow);
+    mouse.animate(game.step, home.motion);
+    nearby = nearbyClue(mouse.root.position, openings);
+    updateFixtures(mouse.root.position);
+    show('playing');
+  }
+  async function lockPointer() {
+    try {
+      await canvas.requestPointerLock?.();
+    } catch {
+      drag.hidden = false;
+    }
+  }
+  restart.onclick = () => {
+    recover();
+    return lockPointer();
+  };
+  play.onclick = () => {
     if (state === 'won') {
       audio.dispose();
       location.reload();
       return;
     }
     show('playing');
-    try {
-      await canvas.requestPointerLock?.();
-    } catch {
-      drag.hidden = false;
-    }
+    return lockPointer();
   };
   map.onclick = () => {
     previous = state;
@@ -152,9 +171,9 @@ async function boot() {
     if (e.code === 'KeyM' && !e.repeat) audio.setMuted(!audio.muted);
     if (e.code === 'BracketLeft') audio.setVolume(audio.volume - 0.1);
     if (e.code === 'BracketRight') audio.setVolume(audio.volume + 0.1);
-    if (ending) return;
+    if (ending || e.repeat) return;
     keys.add(e.code);
-    if (entrance.settled && !passage.active && e.code === 'Space' && !e.repeat) jump = true;
+    if (entrance.settled && !passage.active && e.code === 'Space') jump = true;
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('mousemove', (e) => {
@@ -258,6 +277,7 @@ async function boot() {
     while (accumulator >= game.step && state === 'playing') {
       tick();
       accumulator -= game.step;
+      if (passage.body.fell) recover();
     }
     const { body } = passage;
     const pos = mouse.root.position;
