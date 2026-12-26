@@ -3,8 +3,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Box } from './domus/floorplan-data.ts';
 import { finishBox, surfaceMaterial } from './domus/example-home/surface-materials.ts';
 import { entranceLanding } from './domus/example-home/room-layout.ts';
+import { rise } from '../config/game.ts';
 
-const ivory = 0xfff3dc;
+export const ivory = 0xfff3dc;
 const linen = 0xead8bb;
 const oak = 0xb77b48;
 const brass = 0xbd9054;
@@ -20,11 +21,19 @@ export function addTrim(level: T.Group, index: number, infill: [Box, number, num
     finishBox(new T.Mesh(geometry, material), kind, tint);
     if (!batches.has(material)) batches.set(material, []);
     batches.get(material)!.push(geometry);
+    return geometry;
   }
 
-  function skirt(bounds: Box) {
-    board(bounds, 0.06, 1.65 * unit, linen);
-    board(bounds, 1.65 * unit, 1.95 * unit, ivory);
+  function skirt(bounds: Box, climb = 0) {
+    const body = board(bounds, 0.06, 1.65 * unit, linen);
+    const cap = board(bounds, 1.65 * unit, 1.95 * unit, ivory);
+    if (climb) {
+      const [, front, , back] = bounds;
+      const slope = climb / (back - front);
+      const incline = new T.Matrix4().makeShear(0, 0, 0, 0, 0, -slope).setPosition(0, back * slope, 0);
+      body.applyMatrix4(incline);
+      cap.applyMatrix4(incline);
+    }
   }
   function threshold(bounds: Box) {
     const [x, z, r, b] = bounds;
@@ -62,17 +71,27 @@ export function addTrim(level: T.Group, index: number, infill: [Box, number, num
   for (const [bounds, top, sill] of infill) {
     if (top) casing(bounds, top, sill);
   }
+  const [, head, wall, foot] = shaft;
+  const edge = wall - 0.5 * unit;
+  if (index < 3) {
+    const end = index === 0 ? entranceLanding : foot;
+    skirt([edge, head, wall, end], rise * unit);
+    if (index > 0) skirt([edge, end, 290.5, end + 0.5]);
+  }
+  if (index > 0) {
+    skirt([edge, head - 0.5 * unit, index === 3 ? wall + unit : 290.5, head]);
+  }
   if (index === 0) {
     skirt([56, 178, 57, 312]);
     skirt([57, 178, 59, 179]);
     skirt([100, 178, 103, 179]);
     skirt([102, 179, 103, entranceLanding]);
     skirt([102, entranceLanding, shaft[0], entranceLanding + 1]);
-    skirt([shaft[2], entranceLanding, 180, entranceLanding + 1]);
+    skirt([edge, entranceLanding, 180, entranceLanding + 1]);
     skirt([179, entranceLanding + 1, 180, 312]);
     skirt([56, 312, 180, 313]);
     threshold([59, 180, 100, 183]);
-    threshold([shaft[0], entranceLanding, shaft[2], entranceLanding + 0.95]);
+    threshold([shaft[0], entranceLanding, edge, entranceLanding + 0.95]);
     board([58, 178, 101, 182], 78.15, 79.35, oak);
   }
   if (index === 1) {

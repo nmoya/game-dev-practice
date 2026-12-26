@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type { Box } from './domus/floorplan-data.ts';
 import { entranceFoot, rise, shaft, skirtWidth } from '../config/game.ts';
-import { addTrim } from './trim.ts';
+import { addTrim, ivory } from './trim.ts';
 import { balconyLintel, entranceLanding } from './domus/example-home/room-layout.ts';
 import { finishBox, surfaceMaterial } from './domus/example-home/surface-materials.ts';
 
@@ -188,7 +188,7 @@ function flight(level: T.Group, destination: T.Group, incomingPivot?: number) {
   const height = rise / level.scale.y;
   const length = Math.hypot(height, b - z);
   const thickness = 2 * step;
-  const board = block(stairs, [inner, -length / 2, r, length / 2], -thickness, 0, 0xffd68a, 'wood');
+  const board = block(stairs, [inner, -length / 2, r, length / 2], -thickness, 0, ivory, 'wood');
   board.name = 'Maple skirt board';
   board.userData.skirt = true;
   board.position.set((inner + r) / 2, height / 2 + 0.15 / level.scale.y, (b + z) / 2);
@@ -259,7 +259,7 @@ function flight(level: T.Group, destination: T.Group, incomingPivot?: number) {
     }
     nosing(count + i - straight, x, pivot, bend, end, top);
   }
-  block(level, [r - 0.35, z, r + 0.35, b], 0, ceiling / level.scale.y, plaster);
+  block(level, [r, z, r + 0.7, b], 0, ceiling / level.scale.y, plaster);
   if (incomingPivot === undefined) {
     block(level, [x - 0.35, z, x + 0.35, b], 0, ceiling / level.scale.y, plaster);
   } else {

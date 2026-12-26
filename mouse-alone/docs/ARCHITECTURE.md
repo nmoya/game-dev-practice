@@ -12,7 +12,7 @@ The gameplay camera fits the follow view’s near-plane corners inside the 0.14-
 
 The entrance flight extends beyond the shared ceiling opening to meet the tile border at local Z = 235 (world Z = 463.85). The other two flights stay within the shaft. The last seven oak treads fan left toward the hall or terrace. The final tread meets the destination finish height. A plaster soffit covers each flight from below, with extra infill beneath the turn. The soffit, infill, inner wedges and sloping handrails use convex Rapier colliders.
 
-Each flight reserves the eight units beside the full wall for a continuous maple skirt board. `flight()` tilts its top face between the landings and shortens the treads and nosings to its inner edge. Spawn, crumbs and uphill waypoints align with the board center at X = 284. The route crosses the top of the opening before turning left.
+Each flight reserves 2.4 units beside the wall for a maple skirt board. `flight()` tilts its top face between the landings and ends the treads and nosings at its inner edge. `trim.ts` carries the linen skirting and ivory cap up the wall and returns them into the floor trim at each landing. Spawn, crumbs and uphill waypoints align with the board center at X = 286.8. The route crosses the top of the opening before turning left.
 
 On floor 4, a full-height plaster wall separates Marilia's office (Right office in Domus) from the boiler room. Both rooms face the landing.
 

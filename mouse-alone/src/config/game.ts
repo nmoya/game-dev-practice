@@ -1,7 +1,7 @@
 export const rise = 50;
 export const shaft = [256, 362, 288, 436] as const;
 export const entranceFoot = 463.85;
-export const skirtWidth = 8;
+export const skirtWidth = 2.4;
 export const skirtX = shaft[2] - skirtWidth / 2;
 // Domus floor 3 plan coordinates. One unit represents approximately 5 cm.
 export const game = {

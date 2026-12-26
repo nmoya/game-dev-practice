@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { house } from '../src/world/house.ts';
 import { physics } from '../src/world/physics.ts';
 import { floorContacts } from '../src/world/floor-contacts.ts';
-import { shaft } from '../src/config/game.ts';
+import { entranceFoot, rise, shaft } from '../src/config/game.ts';
 
 const { levels } = house();
 const trim = levels.map((level) => level.getObjectsByProperty('name', 'Architectural trim'));
@@ -66,6 +66,40 @@ test('skirting meets at corners and stops at both sides of the mouse doorway', (
     expect(surface(2, x, 400.75)).toBeUndefined();
     expect(surface(2, x, 404)).toBeGreaterThan(0.15);
     expect(surface(2, x, 404)).toBeLessThan(0.25);
+  }
+});
+
+test('narrow stair boards meet capped wall skirting from foot to landing at every plan scale', () => {
+  const [, head, wall, back] = shaft;
+  const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0));
+  for (const [index, foot] of [entranceFoot, back, back].entries()) {
+    const board = levels[index].getObjectByName('Maple skirt board')!;
+    const bounds = new T.Box3().setFromObject(board);
+    expect(bounds.max.x).toBeCloseTo(wall);
+    expect(bounds.max.x - bounds.min.x).toBeLessThanOrEqual(2.5);
+    const base = levels[index].position.y;
+    for (const z of [foot - 0.01, (foot + head) / 2, head + 0.01]) {
+      const y = base + (rise * (foot - z)) / (foot - head);
+      ray.ray.origin.set(wall - 0.25, y + 3, z);
+      const hits = ray.intersectObjects(trim[index]);
+      const cap = hits[0];
+      const body = hits.find((hit) => hit.object !== cap.object)!;
+      expect(cap.point.y).toBeCloseTo(y + 1.95);
+      expect(body.point.y).toBeCloseTo(y + 1.65);
+      expect((cap.object as T.Mesh).material).toBe((board as T.Mesh).material);
+      ray.ray.origin.x = wall - 0.51;
+      expect(ray.intersectObject(board)[0].point.y).toBeCloseTo(y + 0.15);
+    }
+    for (const [floor, z] of [
+      [index, foot + 0.01],
+      [index + 1, head - 0.01],
+    ]) {
+      for (const x of [wall - 0.25, wall + 0.25, ...(floor === 3 ? [] : [290.49, 290.51])]) {
+        const y = levels[floor].position.y;
+        ray.ray.origin.set(x, y + 3, z);
+        expect(ray.intersectObjects(trim[floor])[0].point.y).toBeCloseTo(y + 1.95);
+      }
+    }
   }
 });
 
