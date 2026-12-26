@@ -1,11 +1,40 @@
 import R from '@dimforge/rapier3d-compat';
-import { BoxGeometry, Group, Mesh, Vector3 } from 'three';
+import { BoxGeometry, Group, Mesh, Raycaster, Vector3 } from 'three';
 import { expect, test } from 'vitest';
 import { game } from '../src/config/game.ts';
 import { createMouse } from '../src/player/mouse.ts';
 import { physics } from '../src/world/physics.ts';
 
 const idle = { grounded: true, vertical: 0, speed: 0, placed: false };
+
+test('the paws draw the quilt over the body, freeze on pause and uncover on restart', () => {
+  const { root, animate } = createMouse();
+  const quilt = root.getObjectByName('quilt')!;
+  const paw = root.getObjectByName('front paw')!;
+  const awake = paw.position.clone();
+  expect(quilt.visible).toBe(false);
+  animate(game.step, idle, 0, false, { chewing: 0, tucked: 0.55, settled: 0 });
+  const halfway = quilt.position.clone();
+  const grip = paw.position.clone();
+  expect(quilt.visible).toBe(true);
+  expect(grip.y).toBeGreaterThan(awake.y);
+  animate(0);
+  expect(quilt.position).toEqual(halfway);
+  expect(paw.position).toEqual(grip);
+  animate(game.step, idle, 0, false, { chewing: 0, tucked: 1, settled: 1 });
+  expect(paw.position.z).toBeLessThan(grip.z);
+  expect(quilt.position.z).toBeLessThan(halfway.z);
+  root.updateMatrixWorld();
+  const above = new Raycaster(new Vector3(0, 2, 0.25), new Vector3(0, -1, 0));
+  expect(above.intersectObject(root)[0].object.parent).toBe(quilt);
+  const camera = new Vector3(2.4, 1.5, -1.95);
+  const face = root.getObjectByName('muzzle')!.getWorldPosition(new Vector3());
+  const sight = new Raycaster(camera, face.clone().sub(camera).normalize(), 0, camera.distanceTo(face));
+  expect(sight.intersectObject(quilt)).toHaveLength(0);
+  animate(game.step, { ...idle, placed: true });
+  expect(quilt.visible).toBe(false);
+  expect(paw.position).toEqual(awake);
+});
 
 test('returning to play after a bite restores the muzzle and opens the eyes', () => {
   const { root, animate } = createMouse();

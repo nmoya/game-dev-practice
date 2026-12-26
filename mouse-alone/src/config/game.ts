@@ -8,7 +8,7 @@ export const game = {
   spawn: [272, -rise + 0.65, 473] as const,
   goal: [125, rise + 14.54, 479.5 + 52] as const,
   mattressTop: rise + 12.85,
-  ending: { speed: 17, biteDistance: 2.14, chew: 0.65, rest: 1.3, fade: 0.8 },
+  ending: { speed: 17, biteDistance: 2.14, chew: 0.65, tuck: 1, rest: 1.15, fade: 0.8 },
   reach: 5,
   sniffRange: 10,
   speed: 23,

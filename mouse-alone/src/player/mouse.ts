@@ -22,6 +22,37 @@ function tailGeometry() {
   return tube;
 }
 
+function createQuilt() {
+  const quilt = new T.Group();
+  quilt.name = 'quilt';
+  const cloth = new T.MeshStandardMaterial({ color: 0x52859a, side: T.DoubleSide });
+  const trim = new T.MeshStandardMaterial({ color: 0xffdfae });
+  const arch = (x: number) => new T.Vector3(x, 0.99 * Math.exp(-2.2 * x ** 4), 0);
+  const edge = Array.from({ length: 41 }, (_, i) => arch((i - 20) / 16));
+  const fold = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(edge), 40, 0.075, 10), trim);
+  fold.name = 'quilt fold';
+  const sheet = new T.PlaneGeometry(1, 1, 40, 32);
+  const { position, uv } = sheet.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const { x, y } = edge[i % edge.length];
+    const z = 1 - uv.getY(i);
+    const height = y * (1 - 0.59 * T.MathUtils.smoothstep(z, 0.34, 0.69));
+    position.setXYZ(i, x, height + 0.018 * Math.sin(z * 10 * Math.PI) ** 2, z);
+  }
+  sheet.computeVertexNormals();
+  const cover = new T.Mesh(sheet, cloth);
+  quilt.add(cover, fold);
+  quilt.visible = false;
+  function pull(tucked: number, sleep: number, breath: number) {
+    quilt.visible = tucked > 0;
+    const lift = T.MathUtils.smoothstep(tucked, 0, 0.24);
+    quilt.position.set(0, -game.radius, 1.24 - 1.42 * tucked);
+    quilt.scale.y = lift * (1.1 - 0.18 * sleep + 0.024 * breath);
+    cover.scale.z = 2.6 - quilt.position.z;
+  }
+  return { quilt, pull };
+}
+
 export function createMouse() {
   const root = new T.Group();
   function pivot(parent: T.Group, name: string, x: number, y: number, z: number) {
@@ -101,6 +132,8 @@ export function createMouse() {
   tail.name = 'tail';
   tail.position.set(0, -0.08, 0.68);
   root.add(tail);
+  const { quilt, pull } = createQuilt();
+  root.add(quilt);
   root.traverse((p) => (p.castShadow = p.receiveShadow = true));
 
   let time = 0,
@@ -118,7 +151,7 @@ export function createMouse() {
     motion = resting,
     turn = 0,
     sniff = false,
-    meal = { chewing: 0, settled: 0 },
+    meal: { chewing: number; settled: number; tucked?: number } = { chewing: 0, settled: 0 },
   ) {
     if (dt <= 0) return;
     const { speed, vertical, grounded, placed } = motion;
@@ -141,7 +174,9 @@ export function createMouse() {
     const idle = (1 - gait) * (1 - flight);
     const breath = Math.sin(time * 3.8) * idle;
     scent = ease(scent, sniff ? 1 : 0, 10);
-    const sniffing = Math.max(scent, idle * Math.max(0, Math.sin(time * 1.7)) ** 6);
+    const { tucked = 0, settled } = meal;
+    pull(tucked, settled, breath);
+    const sniffing = (1 - settled) * Math.max(scent, idle * Math.max(0, Math.sin(time * 1.7)) ** 6);
     const nose = sniffing * (0.5 + 0.5 * Math.sin(time * 26));
     body.position.y = 0.014 * breath + gait * (0.04 + 0.04 * run) * stride ** 2 - 0.1 * impact;
     body.scale.y = 1 + 0.036 * breath - 0.18 * impact;
@@ -153,6 +188,8 @@ export function createMouse() {
     tail.rotation.y = lag + Math.sin(time * 3) * 0.12 + gait * stride * 0.1;
     tail.rotation.x = -0.17 * flight - 0.06 * gait;
     head.rotation.x -= 0.28 * meal.chewing + 0.16 * meal.settled;
+    head.rotation.z = 0.32 * settled;
+    head.position.y = 0.22 - 0.17 * settled;
     muzzle.position.y = -0.1 - 0.075 * meal.chewing;
     body.position.y -= 0.08 * meal.settled;
     body.scale.y -= 0.12 * meal.settled;
@@ -160,13 +197,21 @@ export function createMouse() {
       eye.scale.y = 0.13 - 0.11 * meal.settled;
       shine.visible = meal.settled < 0.4;
       const twitch = Math.max(0, Math.cos(time * 2.2 + side * 0.48)) ** 24;
-      ear.rotation.z = -side * (0.39 + 0.26 * twitch + 0.16 * impact - 0.12 * sniffing);
+      ear.rotation.z =
+        -side *
+        (0.39 + 0.26 * twitch * (1 - settled) + 0.16 * impact - 0.12 * sniffing + 0.34 * settled);
       ear.rotation.x = 0.34 * run + 0.16 * flight + gait * stride * 0.07;
       for (const { paw, z, end } of paws) {
         const step = phase + side * run * 0.95;
         const beat = side * end;
         paw.position.z = z + beat * Math.cos(step) * gait * (0.14 + 0.08 * run) - end * flight * 0.09;
         paw.position.y = -0.395 + Math.max(0, beat * Math.sin(step)) * gait * 0.14 + flight * 0.15;
+        if (end === -1) {
+          const grip = T.MathUtils.smoothstep(tucked, 0.15, 0.48);
+          paw.position.x = side * (0.32 + 0.31 * grip);
+          paw.position.z = T.MathUtils.lerp(paw.position.z, quilt.position.z - 0.08, grip);
+          paw.position.y = T.MathUtils.lerp(paw.position.y, -game.radius + 0.7 * quilt.scale.y, grip);
+        }
       }
     }
   }

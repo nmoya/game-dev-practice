@@ -37,8 +37,23 @@ test('the automatic walk climbs the blanket, bites once, rests and fades on play
     let bites = 0;
     let rested = false;
     let fading = false;
+    let pulling = false;
+    let asleepAtNight = false;
     for (let i = 0; i < 360 && ending.opacity > 0; i++) {
       const pose = ending.step(position);
+      if (pose.tucked > 0 && pose.tucked < 1) {
+        expect(wedge.visible).toBe(false);
+        expect(ending.opacity).toBe(1);
+        expect(ending.night).toBeGreaterThan(0);
+        expect(ending.night).toBeLessThan(1);
+        pulling = true;
+      }
+      if (ending.night === 1 && ending.opacity === 1) {
+        expect(pulling).toBe(true);
+        expect(pose.tucked).toBe(1);
+        expect(pose.settled).toBe(1);
+        asleepAtNight = true;
+      }
       mouse.position.copy(position);
       camera.follow(view, mouse, body.clearance, game.step);
       view.lookAt(ending.focus(position));
@@ -60,6 +75,7 @@ test('the automatic walk climbs the blanket, bites once, rests and fades on play
         expect(body.motion.speed).toBeLessThan(0.01);
       }
       if (!fading && ending.opacity < 1) {
+        expect(asleepAtNight).toBe(true);
         expect(rested).toBe(true);
         const opacity = ending.opacity;
         overview(true);

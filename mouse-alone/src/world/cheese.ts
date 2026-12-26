@@ -18,12 +18,15 @@ export function mattressLanding(
 }
 
 export function feast(body: ReturnType<typeof physics>, follow: FollowCamera, target: T.Group) {
-  const { speed, biteDistance, chew, rest, fade } = game.ending;
+  const { speed, biteDistance, chew, tuck, rest, fade } = game.ending;
+  const bedtime = chew + tuck;
+  const fadeStart = bedtime + rest;
   const zoom = follow.distance;
   const goal = target.position.clone();
   let elapsed = 0;
   let eating = 0;
   let approach = 0;
+  let tucked = 0;
   const direction = new T.Vector3();
   function step(position: T.Vector3) {
     elapsed += game.step;
@@ -34,6 +37,7 @@ export function feast(body: ReturnType<typeof physics>, follow: FollowCamera, ta
 
     approach = T.MathUtils.smootherstep(elapsed, 0.7, 2.2);
     const close = T.MathUtils.smootherstep(eating, 0, chew + 0.6);
+    tucked = T.MathUtils.smootherstep(eating, chew, bedtime);
     follow.yaw = T.MathUtils.lerp(-Math.PI / 2, 0.22, approach) + 0.46 * close;
     follow.pitch = T.MathUtils.lerp(0.18, 0.26, approach);
     follow.distance = T.MathUtils.lerp(zoom, 5, approach) - 1.8 * close;
@@ -45,18 +49,24 @@ export function feast(body: ReturnType<typeof physics>, follow: FollowCamera, ta
     return {
       bite,
       chewing: Math.sin(Math.PI * eaten) * (0.5 + 0.5 * Math.cos(6 * Math.PI * eaten)),
-      settled: T.MathUtils.smoothstep(eating, chew, chew + 0.5),
+      tucked,
+      settled: T.MathUtils.smoothstep(eating, chew + tuck * 0.6, bedtime + 0.25),
     };
   }
   return {
     step,
     get opacity() {
-      return 1 - T.MathUtils.smoothstep(eating, chew + rest, chew + rest + fade);
+      return 1 - T.MathUtils.smoothstep(eating, fadeStart, fadeStart + fade);
+    },
+    get night() {
+      return T.MathUtils.smoothstep(eating, chew, bedtime + rest * 0.5);
     },
     focus(position: T.Vector3) {
-      return new T.Vector3(0.75 * approach, T.MathUtils.lerp(game.cameraLift, 0.2, approach), 0).add(
-        position,
-      );
+      return new T.Vector3(
+        0.75 * approach - 0.65 * tucked,
+        T.MathUtils.lerp(game.cameraLift, 0.2, approach),
+        0,
+      ).add(position);
     },
   };
 }

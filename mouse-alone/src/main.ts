@@ -289,6 +289,13 @@ async function boot() {
       clues.update(houseTime);
       animateHouse(houseTime);
     }
+    const night = ending?.night ?? 0;
+    renderer.toneMappingExposure = T.MathUtils.lerp(1.45, 0.22, night);
+    if (ending) {
+      portrait.color.setHex(0x87baff);
+      portrait.position.set(pos.x + 1.5, pos.y + 2.6, pos.z + 1.8);
+      portrait.intensity = 30 * night;
+    }
     lighting.update(pos, camera);
     renderHouse(camera);
   });
