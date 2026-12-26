@@ -75,8 +75,8 @@ export function createMouse() {
     ear.rotation.y = -side * 0.45;
     oval(ear, fur, 0, 0.19, 0, 0.33, 0.36, 0.12);
     oval(ear, pink, 0, 0.19, -0.065, 0.26, 0.29, 0.092);
-    oval(head, eyes, side * 0.31, 0.07, -0.36, 0.104, 0.13, 0.098);
-    oval(head, glint, side * 0.34, 0.12, -0.443, 0.029, 0.029, 0.029);
+    const eye = oval(head, eyes, side * 0.31, 0.07, -0.36, 0.104, 0.13, 0.098);
+    const shine = oval(head, glint, side * 0.34, 0.12, -0.443, 0.029, 0.029, 0.029);
     for (const dy of [-1, 0, 1]) {
       whiskers.push(
         new T.Vector3(side * 0.15, 0, -0.22),
@@ -89,7 +89,7 @@ export function createMouse() {
       paw.name = end === 1 ? 'hind paw' : 'front paw';
       return { paw, z, end };
     });
-    return { side, ear, paws };
+    return { side, ear, paws, eye, shine };
   });
   muzzle.add(
     new T.LineSegments(
@@ -113,7 +113,13 @@ export function createMouse() {
     lag = 0,
     scent = 0;
   let falling = 0;
-  function animate(dt: number, motion = resting, turn = 0, sniff = false) {
+  function animate(
+    dt: number,
+    motion = resting,
+    turn = 0,
+    sniff = false,
+    meal?: { chewing: number; settled: number },
+  ) {
     if (dt <= 0) return;
     const { speed, vertical, grounded, placed } = motion;
     const ease = (value: number, target: number, rate: number) =>
@@ -146,6 +152,16 @@ export function createMouse() {
     ribbon.rotation.x = 0.14 - 0.31 * run + 0.12 * stride * gait;
     tail.rotation.y = lag + Math.sin(time * 3) * 0.12 + gait * stride * 0.1;
     tail.rotation.x = -0.17 * flight - 0.06 * gait;
+    if (meal) {
+      head.rotation.x -= 0.28 * meal.chewing + 0.16 * meal.settled;
+      muzzle.position.y = -0.1 - 0.075 * meal.chewing;
+      body.position.y -= 0.08 * meal.settled;
+      body.scale.y -= 0.12 * meal.settled;
+      for (const { eye, shine } of limbs) {
+        eye.scale.y = 0.13 - 0.11 * meal.settled;
+        shine.visible = meal.settled < 0.4;
+      }
+    }
     for (const { side, ear, paws } of limbs) {
       const twitch = Math.max(0, Math.cos(time * 2.2 + side * 0.48)) ** 24;
       ear.rotation.z = -side * (0.39 + 0.26 * twitch + 0.16 * impact - 0.12 * sniffing);

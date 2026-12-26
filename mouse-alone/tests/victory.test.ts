@@ -1,11 +1,79 @@
+import R from '@dimforge/rapier3d-compat';
+import { Group, PerspectiveCamera, Raycaster, Vector3 } from 'three';
 import { expect, test } from 'vitest';
-import { game } from '../src/config/game.ts';
-import { cheesePickup } from '../src/world/cheese.ts';
+import { FollowCamera } from '../src/camera/follow.ts';
+import { game, rise } from '../src/config/game.ts';
+import { cheese, feast, mattressLanding } from '../src/world/cheese.ts';
+import { house } from '../src/world/house.ts';
+import { physics } from '../src/world/physics.ts';
+import { outlets } from '../src/world/pipes.ts';
 
-test('the bedroom route unlocks the pickup prompt, but only taking the cheese wins', () => {
-  const nearby = game.reach - 0.1;
-  expect(cheesePickup(false, nearby, true)).toBe('unavailable');
-  expect(cheesePickup(true, game.reach, true)).toBe('unavailable');
-  expect(cheesePickup(true, nearby, false)).toBe('ready');
-  expect(cheesePickup(true, nearby, true)).toBe('won');
+test('only ground contact on the mattress under the bedroom outlet qualifies', () => {
+  const outlet = new Vector3(87, rise + 29, game.goal[2]);
+  const landing = outlet.clone().setY(game.mattressTop + game.radius);
+  expect(mattressLanding(false, true, landing, outlet)).toBe(false);
+  expect(mattressLanding(true, false, landing, outlet)).toBe(false);
+  expect(mattressLanding(true, true, landing, outlet)).toBe(true);
+  expect(mattressLanding(true, true, landing.clone().setX(170), outlet)).toBe(false);
+  expect(mattressLanding(true, true, landing.setY(rise + game.radius), outlet)).toBe(false);
+});
+
+test('the automatic walk climbs the blanket, bites once, rests and fades on play ticks', async () => {
+  await R.init();
+  const { root, levels, overview } = house();
+  const outlet = outlets(levels).destinations.bedroom;
+  const body = physics(root, outlet);
+  try {
+    let position = outlet.clone();
+    for (let i = 0; i < 60 && !body.motion.grounded; i++) {
+      position = body.move(new Vector3(), false, false);
+    }
+    expect(mattressLanding(true, body.motion.grounded, position, outlet)).toBe(true);
+    const camera = new FollowCamera();
+    const view = new PerspectiveCamera(58, 16 / 9);
+    const mouse = new Group();
+    const wedge = cheese();
+    const ending = feast(body, camera, wedge);
+    let bites = 0;
+    let rested = false;
+    let fading = false;
+    for (let i = 0; i < 360 && ending.opacity > 0; i++) {
+      const pose = ending.step(position);
+      mouse.position.copy(position);
+      camera.follow(view, mouse, body.clearance, game.step);
+      view.lookAt(ending.focus(position));
+      if (pose.bite) {
+        bites++;
+        expect(position.distanceTo(wedge.position)).toBeLessThan(2.2);
+        expect(body.motion.grounded).toBe(true);
+        wedge.updateMatrixWorld();
+        const eye = position.clone().add(new Vector3(0.81, 0.29, 0.31));
+        const ray = eye.sub(view.position);
+        const distance = ray.length();
+        expect(
+          new Raycaster(view.position, ray.normalize(), 0, distance).intersectObject(wedge),
+        ).toHaveLength(0);
+      }
+      if (pose.settled === 1 && ending.opacity === 1) {
+        rested = true;
+        expect(wedge.visible).toBe(false);
+        expect(body.motion.speed).toBeLessThan(0.01);
+      }
+      if (!fading && ending.opacity < 1) {
+        expect(rested).toBe(true);
+        const opacity = ending.opacity;
+        overview(true);
+        overview(false);
+        expect(ending.opacity).toBe(opacity);
+        expect(wedge.visible).toBe(false);
+        fading = true;
+      }
+    }
+    expect(bites).toBe(1);
+    expect(fading).toBe(true);
+    expect(ending.opacity).toBe(0);
+    expect(camera.distance).toBeLessThan(game.cameraDistance);
+  } finally {
+    body.world.free();
+  }
 });

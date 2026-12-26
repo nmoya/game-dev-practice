@@ -13,11 +13,9 @@ const impressions = {
 export function explorationHint(
   height: number,
   inPipes: boolean,
-  canTakeCheese: boolean,
   nearby?: ReturnType<typeof nearbyClue>,
 ) {
   if (inPipes) return 'That warm glow looks familiar.';
-  if (canTakeCheese) return 'E · Take cheese';
   if (nearby) return impressions[nearby];
   if (height >= 1.7 * rise) return 'A warm glow spills through a crack.';
   if (height >= rise) return 'A cool draft carries the scent of cheese.';

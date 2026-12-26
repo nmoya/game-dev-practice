@@ -1,14 +1,70 @@
 import * as T from 'three';
 import { game } from '../config/game.ts';
+import type { FollowCamera } from '../camera/follow.ts';
+import type { physics } from './physics.ts';
 
-export function cheesePickup(reachedBedroom: boolean, distance: number, taking: boolean) {
-  if (!reachedBedroom || distance >= game.reach) return 'unavailable';
-  return taking ? 'won' : 'ready';
+export function mattressLanding(
+  bedroom: boolean,
+  grounded: boolean,
+  position: T.Vector3,
+  outlet: T.Vector3,
+) {
+  return (
+    bedroom &&
+    grounded &&
+    Math.abs(position.y - game.radius - game.mattressTop) < 0.1 &&
+    Math.hypot(position.x - outlet.x, position.z - outlet.z) < game.radius
+  );
+}
+
+export function feast(body: ReturnType<typeof physics>, follow: FollowCamera, target: T.Group) {
+  const { speed, biteDistance, chew, rest, fade } = game.ending;
+  const zoom = follow.distance;
+  const goal = target.position.clone();
+  let elapsed = 0;
+  let eating = 0;
+  let approach = 0;
+  const direction = new T.Vector3();
+  function step(position: T.Vector3) {
+    elapsed += game.step;
+    const bite = !eating && goal.x - position.x <= biteDistance;
+    if (bite || eating) eating += game.step;
+    direction.x = eating ? 0 : speed / game.speed;
+    position.copy(body.move(direction, false, false));
+
+    approach = T.MathUtils.smootherstep(elapsed, 0.7, 2.2);
+    const close = T.MathUtils.smootherstep(eating, 0, chew + 0.6);
+    follow.yaw = T.MathUtils.lerp(-Math.PI / 2, 0.22, approach) + 0.46 * close;
+    follow.pitch = T.MathUtils.lerp(0.18, 0.26, approach);
+    follow.distance = T.MathUtils.lerp(zoom, 5, approach) - 1.8 * close;
+    const eaten = T.MathUtils.smoothstep(eating, 0, chew);
+    target.scale.setScalar(1 - eaten);
+    target.position.x = goal.x - 0.9 * eaten;
+    target.position.y = goal.y + 0.5 * eaten;
+    target.visible = eaten < 1;
+    return {
+      bite,
+      chewing: Math.sin(Math.PI * eaten) * (0.5 + 0.5 * Math.cos(6 * Math.PI * eaten)),
+      settled: T.MathUtils.smoothstep(eating, chew, chew + 0.5),
+    };
+  }
+  return {
+    step,
+    get opacity() {
+      return 1 - T.MathUtils.smoothstep(eating, chew + rest, chew + rest + fade);
+    },
+    focus(position: T.Vector3) {
+      return new T.Vector3(0.75 * approach, T.MathUtils.lerp(game.cameraLift, 0.2, approach), 0).add(
+        position,
+      );
+    },
+  };
 }
 
 export function cheese() {
   const root = new T.Group();
   root.position.set(...game.goal);
+  root.rotation.y = Math.PI;
   const wedge = new T.Shape();
   wedge.moveTo(0, 1.6);
   wedge.lineTo(-1.3, -1);

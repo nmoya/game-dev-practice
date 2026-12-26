@@ -9,7 +9,7 @@ import { createLighting } from './world/lighting.ts';
 import { physics } from './world/physics.ts';
 import { game } from './config/game.ts';
 import { createMouse } from './player/mouse.ts';
-import { cheese, cheesePickup } from './world/cheese.ts';
+import { cheese, feast, mattressLanding } from './world/cheese.ts';
 import { createClues, nearbyClue } from './world/clues.ts';
 import { FollowCamera } from './camera/follow.ts';
 import { Entrance } from './camera/entrance.ts';
@@ -59,7 +59,7 @@ async function boot() {
   const animateHouse = houseMotion(levels);
   const pipes = pipeMaze();
   let pipeTime = 0;
-  let canTakeCheese = false;
+  let ending: ReturnType<typeof feast> | undefined;
   const mouse = createMouse();
   const passage = pipePassage(home, pipes, openings, mouse.root, follow);
   const target = cheese();
@@ -82,16 +82,16 @@ async function boot() {
     else if (next !== 'won') audio.pause();
     state = next;
     last = performance.now();
-    canvas.style.opacity = String(next === 'playing' || next === 'paused' ? passage.opacity : 1);
     overviewRendered = false;
     camera.near = next === 'house' ? 10 : 0.04;
     const overview = next === 'house' || next === 'review';
-    hud.hidden = next !== 'playing' || !entrance.settled;
+    canvas.style.opacity = String(overview ? 1 : (ending?.opacity ?? passage.opacity));
+    hud.hidden = next !== 'playing' || !entrance.settled || !!ending;
     menu.hidden = overview || next === 'playing';
     back.hidden = next !== 'house';
     setOverview(next === 'house');
-    target.visible = !overview && next !== 'won';
-    clues.root.visible = !overview && next !== 'won';
+    target.visible = !overview && target.scale.x > 0;
+    clues.root.visible = !overview && !ending;
     mouse.root.visible = !overview;
     scene.fog = overview ? null : haze;
     renderer.shadowMap.enabled = next !== 'house';
@@ -152,6 +152,7 @@ async function boot() {
     if (e.code === 'KeyM' && !e.repeat) audio.setMuted(!audio.muted);
     if (e.code === 'BracketLeft') audio.setVolume(audio.volume - 0.1);
     if (e.code === 'BracketRight') audio.setVolume(audio.volume + 0.1);
+    if (ending) return;
     keys.add(e.code);
     if (entrance.settled && !passage.active && e.code === 'Space' && !e.repeat) jump = true;
   });
@@ -159,6 +160,7 @@ async function boot() {
   addEventListener('mousemove', (e) => {
     if (
       state === 'playing' &&
+      !ending &&
       entrance.settled &&
       !passage.active &&
       (document.pointerLockElement || e.buttons === 1)
@@ -166,10 +168,19 @@ async function boot() {
       follow.rotate(e.movementX, e.movementY);
   });
   addEventListener('wheel', (e) => {
-    if (state === 'playing' && entrance.settled && !passage.active) follow.zoom(e.deltaY);
+    if (state === 'playing' && !ending && entrance.settled && !passage.active) follow.zoom(e.deltaY);
   });
   function tick() {
     const { body } = passage;
+    if (ending) {
+      const pose = ending.step(mouse.root.position);
+      mouse.animate(game.step, body.motion, 0, false, pose);
+      audio.tick(mouse.root.position, follow.yaw, false, body.motion, false);
+      if (pose.bite) audio.munch();
+      canvas.style.opacity = String(ending.opacity);
+      if (!ending.opacity) show('won');
+      return;
+    }
     if (body === pipes.body) pipeTime += game.step;
     if (passage.active) {
       passage.step();
@@ -187,6 +198,19 @@ async function boot() {
         { ...passage.body.motion, speed: 0 },
         false,
       );
+      if (
+        !passage.active &&
+        mattressLanding(
+          passage.reachedBedroom,
+          passage.body.motion.grounded,
+          mouse.root.position,
+          openings.destinations.bedroom,
+        )
+      ) {
+        ending = feast(home, follow, target);
+        hud.hidden = true;
+        clues.root.visible = false;
+      }
       return;
     }
     const facing = mouse.root.rotation.y;
@@ -206,7 +230,6 @@ async function boot() {
     }
     mouse.root.position.copy(pos);
     passage.enter();
-    const distance = pos.distanceTo(target.position);
     nearby = body === home ? nearbyClue(pos, openings) : undefined;
     const sniff = nearby !== undefined && nearby !== 'cold';
     mouse.animate(game.step, body.motion, mouse.root.rotation.y - facing, sniff);
@@ -214,12 +237,6 @@ async function boot() {
     if (body === pipes.body) return;
     houseTime += game.step;
     updateFixtures(pos);
-    const pickup = cheesePickup(passage.reachedBedroom, distance, keys.has('KeyE'));
-    canTakeCheese = pickup === 'ready';
-    if (pickup === 'won') {
-      audio.munch();
-      show('won');
-    }
   }
   renderer.setAnimationLoop((now) => {
     const seconds = Math.max(0, (now - last) / 1000);
@@ -247,6 +264,7 @@ async function boot() {
     camera.clearViewOffset();
     if (state !== 'house') {
       follow.follow(camera, mouse.root, body.clearance, state === 'playing' ? elapsed : 0);
+      if (ending) camera.lookAt(ending.focus(pos));
       if (opening) {
         entrance.frame(camera, mouse.root, portrait);
         if (state !== 'paused') mouse.animate(seconds);
@@ -266,7 +284,7 @@ async function boot() {
         .add(center);
       camera.lookAt(center);
     } else if (entrance.settled) {
-      const clue = explorationHint(pos.y, body === pipes.body, canTakeCheese, nearby);
+      const clue = explorationHint(pos.y, body === pipes.body, nearby);
       if (hint.textContent !== clue) hint.textContent = clue;
       if (body === pipes.body) {
         pipes.update(pos, pipeTime);

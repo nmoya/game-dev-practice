@@ -19,9 +19,9 @@ Move with WASD, hold Shift to sprint, jump with Space. Move the mouse to look ar
 
 During play press **M** to mute or unmute, **[** to lower the volume and **]** to raise it. Sound starts with the game and pauses with it. Listen for drips, rushing air or a low AC hum near the duct exits. The game also works without audio.
 
-Explore the house to find a way onto the bed. The top-left objective stays visible while you play. Watch for drifting specks, drafts and warm light, and notice when the mouse sniffs. Crumbs are clues, not pickups. Press E when the **Take cheese** prompt appears.
+Explore the house to find a way onto the bed. Watch for drifting specks, drafts and warm light, and notice when the mouse sniffs. Crumbs are clues, not pickups.
 
-Taking the cheese opens the **Victory!** screen. Choose **Play again** to return to the start screen, or **View house** to explore the overview before replaying.
+Land on the mattress from the bedroom duct and the mouse takes over, scampers to the cheese and settles down after a snack. Pause and sound controls still work. When the scene fades into **Victory!**, choose **Play again** to return to the start screen, or **View house** to explore the overview before replaying.
 
 ## House review (local development)
 

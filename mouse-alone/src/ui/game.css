@@ -38,12 +38,18 @@ main:not(.won) #victory,
   display: none;
 }
 main.won {
+  animation: reveal 0.5s ease-out;
   align-items: center;
   justify-content: safe center;
   text-align: center;
   overflow: auto;
   padding: 24px;
   background: radial-gradient(ellipse at center, #462412db, #190f10f5);
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
 }
 #victory svg {
   width: min(36vw, 23vh, 190px);

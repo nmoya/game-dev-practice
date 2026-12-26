@@ -4,6 +4,7 @@ import { FollowCamera } from '../src/camera/follow.ts';
 import { beforeAll, expect, test } from 'vitest';
 import { game } from '../src/config/game.ts';
 import { nearbyClue } from '../src/world/clues.ts';
+import { mattressLanding } from '../src/world/cheese.ts';
 import { house } from '../src/world/house.ts';
 import { physics } from '../src/world/physics.ts';
 import { outlets, pipeExit, pipeMaze, pipePassage } from '../src/world/pipes.ts';
@@ -59,6 +60,14 @@ test('both sleeves and all outlets reveal a clear, aligned camera before releasi
       const before = passage.body;
       passage.step();
       const body = passage.body;
+      expect(
+        mattressLanding(
+          passage.reachedBedroom,
+          body.motion.grounded,
+          mouse.position,
+          openings.destinations.bedroom,
+        ),
+      ).toBe(!passage.active && end === openings.destinations.bedroom);
       if (body === source) continue;
       if (before !== body) {
         expect(passage.opacity).toBeLessThan(0.02);
