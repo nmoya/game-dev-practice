@@ -87,7 +87,7 @@ export function createReview(
   const launch = document.createElement('button');
   launch.id = 'review-launch';
   launch.textContent = 'Review house';
-  document.querySelector('#map')!.after(launch);
+  document.querySelector('#restart')!.after(launch);
   const ui = document.createElement('section');
   ui.id = 'review';
   ui.hidden = true;

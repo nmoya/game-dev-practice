@@ -17,8 +17,6 @@ import { sound } from './audio/sound.ts';
 
 const play = document.querySelector<HTMLButtonElement>('#play')!;
 const restart = document.querySelector<HTMLButtonElement>('#restart')!;
-const map = document.querySelector<HTMLButtonElement>('#map')!;
-const back = document.querySelector<HTMLButtonElement>('#back')!;
 const menu = document.querySelector('main')!;
 const hud = document.querySelector('aside')!;
 const hint = document.querySelector('#hint')!;
@@ -33,9 +31,7 @@ async function boot() {
   const camera = new T.PerspectiveCamera(58, 1, 0.04, 3000);
   const entrance = new Entrance();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let overviewRendered = false;
   function resize() {
-    overviewRendered = false;
     renderer.setSize(innerWidth, innerHeight);
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
@@ -70,7 +66,7 @@ async function boot() {
   const shadow = mouseShadow();
   scene.add(shadow);
   const keys = new Set<string>();
-  type State = 'intro' | 'playing' | 'paused' | 'won' | 'house' | 'review';
+  type State = 'intro' | 'playing' | 'paused' | 'won' | 'review';
   let state: State = 'intro',
     previous: State = 'intro';
   let jump = false;
@@ -81,19 +77,15 @@ async function boot() {
     else if (next !== 'won') audio.pause();
     state = next;
     last = performance.now();
-    overviewRendered = false;
-    camera.near = next === 'house' ? 10 : 0.04;
-    const overview = next === 'house' || next === 'review';
+    const overview = next === 'review';
     canvas.style.opacity = String(overview ? 1 : (ending?.opacity ?? passage.opacity));
     hud.hidden = next !== 'playing' || !entrance.settled || !!ending;
     menu.hidden = overview || next === 'playing';
-    back.hidden = next !== 'house';
-    setOverview(next === 'house');
+    if (!overview) setOverview(false);
     target.visible = !overview && target.scale.x > 0;
     clues.root.visible = !overview && !ending;
     mouse.root.visible = !overview;
     scene.fog = overview ? null : haze;
-    renderer.shadowMap.enabled = next !== 'house';
     renderer.toneMapping = overview ? T.NoToneMapping : T.AgXToneMapping;
     renderer.toneMappingExposure = 1.45;
     lighting.overview(overview);
@@ -104,11 +96,9 @@ async function boot() {
     play.textContent = next === 'paused' ? 'Resume' : next === 'won' ? 'Play again' : 'Start game';
     restart.hidden = next !== 'paused';
     menu.classList.toggle('won', next === 'won');
-    if (next === 'house') back.focus();
-    else if (!menu.hidden) play.focus();
+    if (!menu.hidden) play.focus();
   }
   play.disabled = false;
-  map.hidden = false;
   show('intro');
   function recover() {
     audio.dispose();
@@ -142,11 +132,6 @@ async function boot() {
     show('playing');
     return lockPointer();
   };
-  map.onclick = () => {
-    previous = state;
-    show('house');
-  };
-  back.onclick = () => show(previous);
   const review = import.meta.env.DEV
     ? (await import('./review/editor.ts')).createReview(canvas, renderHouse, levels, (active) => {
         if (active) previous = state;
@@ -163,8 +148,7 @@ async function boot() {
   addEventListener('blur', pause);
   addEventListener('keydown', (e) => {
     if (e.code === 'Escape') {
-      if (state === 'house') show(previous);
-      else pause();
+      pause();
       return;
     }
     if (state !== 'playing') return;
@@ -261,7 +245,6 @@ async function boot() {
     const seconds = Math.max(0, (now - last) / 1000);
     const elapsed = Math.min(0.1, seconds);
     last = now;
-    if (overviewRendered) return;
     if (state === 'review') {
       shadow.visible = false;
       review!.render(elapsed);
@@ -282,28 +265,18 @@ async function boot() {
     const { body } = passage;
     const pos = mouse.root.position;
     camera.clearViewOffset();
-    if (state !== 'house') {
-      follow.follow(camera, mouse.root, body.clearance, state === 'playing' ? elapsed : 0);
-      if (ending) camera.lookAt(ending.focus(pos));
-      if (opening) {
-        entrance.frame(camera, mouse.root, portrait);
-        if (state !== 'paused') mouse.animate(seconds);
-      }
+    follow.follow(camera, mouse.root, body.clearance, state === 'playing' ? elapsed : 0);
+    if (ending) camera.lookAt(ending.focus(pos));
+    if (opening) {
+      entrance.frame(camera, mouse.root, portrait);
+      if (state !== 'paused') mouse.animate(seconds);
     }
     const ground = body.rayDistance(pos, new T.Vector3(0, -1, 0), 2);
     shadow.position.set(pos.x, pos.y - ground + 0.016, pos.z);
     shadow.rotation.z = mouse.root.rotation.y;
     shadow.material.opacity = 0.42 * (1 - T.MathUtils.smoothstep(ground, game.radius, 1));
-    shadow.visible = ground < 1 && state !== 'house';
-    if (state === 'house') {
-      const center = new T.Vector3(177, 130, 320);
-      camera.position
-        .set(1, 0.83, 0.62)
-        .normalize()
-        .multiplyScalar(Math.max(1100, 800 / camera.aspect))
-        .add(center);
-      camera.lookAt(center);
-    } else if (entrance.settled) {
+    shadow.visible = ground < 1;
+    if (entrance.settled) {
       const clue = explorationHint(pos.y, body === pipes.body, nearby);
       if (hint.textContent !== clue) hint.textContent = clue;
       if (body === pipes.body) {
@@ -316,9 +289,8 @@ async function boot() {
       clues.update(houseTime);
       animateHouse(houseTime);
     }
-    if (state !== 'house') lighting.update(pos, camera);
+    lighting.update(pos, camera);
     renderHouse(camera);
-    overviewRendered = state === 'house';
   });
 }
 boot().catch((error) => {

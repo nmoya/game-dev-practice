@@ -3,6 +3,14 @@ import { expect, test } from 'vitest';
 import { game, rise } from '../src/config/game.ts';
 import { explorationHint } from '../src/ui/hint.ts';
 
+test('the shared start, pause and victory menu offers no house preview', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const menu = page.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
+  expect(menu).toMatch(/<button\b[^>]*id="play"/);
+  expect(menu).toMatch(/<button\b[^>]*id="restart"/);
+  expect(page).not.toMatch(/\bview\s+house\b|id="(?:map|back)"/i);
+});
+
 test('the briefing, objective and clues leave the route for the player to discover', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const briefing = page.match(/<div id="briefing">([\s\S]*?)<\/p>/)?.[1];
