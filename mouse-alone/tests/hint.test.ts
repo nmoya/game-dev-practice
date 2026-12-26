@@ -16,7 +16,8 @@ test('the briefing, objective and clues leave the route for the player to discov
   const briefing = page.match(/<div id="briefing">([\s\S]*?)<\/p>/)?.[1];
   const objective = page.match(/<aside\b[^>]*>([\s\S]*?)<\/aside>/)?.[1];
   expect(briefing).toMatch(/cheese/i);
-  expect(objective).toMatch(/explore.*house.*cheese.*bed/i);
+  expect(objective).toMatch(/explore.*house.*find the cheese/i);
+  expect(objective).not.toMatch(/bed|mattress|fourth floor/i);
   const clues = [game.spawn[1], 0, rise, 2 * rise].map((y) => explorationHint(y, false));
   clues.push(explorationHint(0, true));
   for (const clue of ['crumbs', 'scent', 'cold', 'draft', 'cheese', 'debris'] as const) {

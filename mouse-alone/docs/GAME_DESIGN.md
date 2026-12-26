@@ -2,7 +2,7 @@
 
 At mouse scale, a chair is a shelter and a kitchen counter is a cliff. Reward finding small routes through familiar rooms.
 
-The adventure begins on the tiled entrance landing at the foot of the stairs. The objective names the cheese on the bed, leaving the route for the player to discover. Clues about scent, drafts and warm light draw attention to the broken AC pipe on the roof and the amber outlet that leads to the bed. There is no timer. Falling out of the model returns the mouse to the entrance.
+The adventure begins on the tiled entrance landing at the foot of the stairs. The objective asks the player to explore the house and find the cheese without revealing its location. Clues about scent, drafts and warm light draw attention to the broken AC pipe on the roof and the amber outlet that leads to the bed. There is no timer. Falling out of the model returns the mouse to the entrance.
 
 Landing on the mattress from the amber outlet completes the route. The HUD disappears and the camera swings in beside the mouse as it runs across the blanket, munches the cheese and closes its eyes. Hold the quiet moment before fading to victory and replay.
 
