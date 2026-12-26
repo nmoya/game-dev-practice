@@ -137,6 +137,7 @@ async function boot() {
     if (state === 'playing') follow.zoom(e.deltaY);
   });
   function tick() {
+    const facing = mouse.root.rotation.y;
     const key = (name: string) => Number(keys.has(name));
     const direction = new T.Vector3(key('KeyD') - key('KeyA'), 0, key('KeyS') - key('KeyW'))
       .normalize()
@@ -171,9 +172,12 @@ async function boot() {
       }
     }
     mouse.root.position.copy(pos);
+    const distance = pos.distanceTo(target.position);
+    const sniff = body === home && reachedBedroom && distance < game.reach * 2;
+    mouse.animate(game.step, body.motion, mouse.root.rotation.y - facing, sniff);
     if (body === pipes.body) return;
     updateFixtures(pos);
-    const pickup = cheesePickup(reachedBedroom, pos.distanceTo(target.position), keys.has('KeyE'));
+    const pickup = cheesePickup(reachedBedroom, distance, keys.has('KeyE'));
     canTakeCheese = pickup === 'ready';
     if (pickup === 'won') show('won');
   }
@@ -194,10 +198,7 @@ async function boot() {
       accumulator -= game.step;
     }
     const pos = mouse.root.position;
-    mouse.animate(
-      now / 1000,
-      ['KeyW', 'KeyS', 'KeyA', 'KeyD'].some((k) => keys.has(k)),
-    );
+    if (state === 'intro') mouse.animate(elapsed);
     const ground = body.rayDistance(pos, new T.Vector3(0, -1, 0), 2);
     shadow.position.set(pos.x, pos.y - ground + 0.016, pos.z);
     shadow.rotation.z = mouse.root.rotation.y;
